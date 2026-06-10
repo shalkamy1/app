@@ -8,7 +8,6 @@ import {
     XCircle,
     AlertCircle,
     TrendingUp,
-    TrendingDown,
     Phone,
     Activity,
     ChevronRight,

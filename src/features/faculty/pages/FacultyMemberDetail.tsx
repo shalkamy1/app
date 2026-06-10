@@ -131,7 +131,6 @@ export function FacultyMemberDetail() {
 
     const initials = faculty.user?.name?.split(' ').filter((_: string, i: number, a: string[]) => i === 0 || i === a.length - 1).map((n: string) => n[0]).join('') || 'F';
     const totalHours = assignments.reduce((sum, a) => sum + ((a.duration || 0) / 60), 0);
-    const yearsActive = faculty.created_at ? new Date().getFullYear() - new Date(faculty.created_at).getFullYear() : 0;
 
     const openAdd = () => { setEditing(null); setForm({ ...emptyAssignment, teacher_id: faculty.id }); setModalOpen(true); };
     const openEdit = (a: TeacherCourse) => { setEditing(a); setForm({ ...a }); setModalOpen(true); };

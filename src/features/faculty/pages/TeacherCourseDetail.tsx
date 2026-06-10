@@ -489,7 +489,7 @@ export function TeacherCourseDetail() {
                                             <tr key={sc.id} className="hover:bg-slate-50 transition-colors">
                                                 <td className="px-4 py-3">
                                                     <p className="font-bold text-slate-800">{sc.student?.user?.name}</p>
-                                                    <p className="text-[10px] text-slate-400 font-mono mt-0.5">ID: {sc.student_id}</p>
+                                                    <p className="text-[10px] text-slate-400 font-mono mt-0.5">Code: {sc.student?.code || 'N/A'}</p>
                                                 </td>
                                                 {gradeComponents.map(gc => {
                                                     const key = `${sc.id}_${gc.id}`;
@@ -922,7 +922,10 @@ export function TeacherCourseDetail() {
                                     {sessionRecords.map((rec, i) => (
                                         <tr key={rec.id} className="hover:bg-slate-50 transition-colors">
                                             <td className="px-4 py-3 text-slate-500 font-medium">{i + 1}</td>
-                                            <td className="px-4 py-3 font-bold text-slate-800">{rec.student?.user?.name || `Student #${rec.student_id}`}</td>
+                                            <td className="px-4 py-3">
+                                                <p className="font-bold text-slate-800">{rec.student?.user?.name || `Student`}</p>
+                                                <p className="text-[10px] text-slate-400 font-mono mt-0.5">Code: {rec.student?.code || 'N/A'}</p>
+                                            </td>
                                             <td className="px-4 py-3 text-center">
                                                 <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${
                                                     rec.status === 'present' ? 'bg-emerald-50 text-emerald-700' :

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Search, Plus, Eye, Edit2, Trash2, Users, BookOpen, GraduationCap } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -33,8 +33,6 @@ export function DepartmentsList() {
     const itemsPerPage = 8;
 
     const filtered = data.filter(d => [d.name, d.code, d.head].some(f => f.toLowerCase().includes(searchTerm.toLowerCase())));
-
-    useEffect(() => { setCurrentPage(1); }, [searchTerm]);
 
     const openAdd = () => { setEditing(null); setForm({ ...empty, id: `DEPT${String(data.length + 1).padStart(3, '0')}` }); setModalOpen(true); };
     const openEdit = (d: Dept) => { setEditing(d); setForm({ ...d }); setModalOpen(true); };
@@ -76,7 +74,7 @@ export function DepartmentsList() {
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
                 <div className="relative w-full sm:max-w-md">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                    <input type="text" placeholder="Search departments..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+                    <input type="text" placeholder="Search departments..." value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                         className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none" />
                 </div>
             </div>

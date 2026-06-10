@@ -75,8 +75,9 @@ export function RegistrationHub() {
     const filtered = data.filter(r => {
         const studentName = r.student?.user?.name || '';
         const studentId = r.student?.id?.toString() || '';
+        const studentCode = r.student?.code ? String(r.student.code) : '';
         const regId = r.id.toString();
-        const matchesSearch = [studentName, studentId, regId, r.status].some(f => f.toLowerCase().includes(searchTerm.toLowerCase()));
+        const matchesSearch = [studentName, studentId, studentCode, regId, r.status].some(f => f.toLowerCase().includes(searchTerm.toLowerCase()));
         
         const matchesSemester = selectedSemester === '' || r.teacher_course?.semester_id === selectedSemester;
 
@@ -206,7 +207,7 @@ export function RegistrationHub() {
                         </div>
                         <input 
                             type="text" 
-                            placeholder="Find by student name, ID or Reg #" 
+                            placeholder="Find by student name, code, ID or Reg #" 
                             value={searchTerm} 
                             onChange={(e) => setSearchTerm(e.target.value)} 
                             className="w-full pl-11 pr-4 py-3.5 bg-white border border-slate-200/80 rounded-2xl text-sm font-medium text-slate-800 placeholder-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all shadow-sm"
@@ -252,7 +253,7 @@ export function RegistrationHub() {
                                             <div>
                                                 <div className="font-bold text-slate-800 text-sm group-hover:text-indigo-700 transition-colors">{reg.student?.user?.name || 'Unknown Student'}</div>
                                                 <div className="flex items-center gap-2 mt-1">
-                                                    <span className="text-slate-400 text-xs font-semibold bg-slate-100 px-2 py-0.5 rounded-md">#{reg.student_id}</span>
+                                                    <span className="text-slate-600 text-xs font-bold bg-slate-100 px-2 py-0.5 rounded-md">{reg.student?.code || 'No Code'}</span>
                                                     <span className="text-slate-300 text-xs">•</span>
                                                     <span className="text-slate-400 text-xs font-mono uppercase tracking-wider">REG-{String(reg.id).padStart(4, '0')}</span>
                                                 </div>
@@ -401,7 +402,7 @@ export function RegistrationHub() {
                             </div>
                             <div>
                                 <h3 className="text-lg font-black text-slate-800">{viewing.student?.user?.name || 'Unknown'}</h3>
-                                <p className="text-sm font-medium text-slate-500">Student ID: #{viewing.student_id}</p>
+                                <p className="text-sm font-medium text-slate-500">Student Code: {viewing.student?.code || 'N/A'}</p>
                             </div>
                         </div>
 

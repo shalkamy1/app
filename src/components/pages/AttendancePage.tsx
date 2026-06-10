@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { QrCode, RefreshCw, Download, Clock, Calendar, Users, CheckCircle2 } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -26,6 +26,12 @@ export function AttendancePage() {
     const secs = seconds % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
+
+  const qrPattern = useMemo(
+    // eslint-disable-next-line react-hooks/purity
+    () => Array.from({ length: 36 }, () => Math.random() > 0.5),
+    []
+  );
 
   const attendanceStats = {
     present: 42,
@@ -104,10 +110,10 @@ export function AttendancePage() {
             {/* QR Code Placeholder */}
             <div className="w-64 h-64 bg-white border-4 border-red-500 rounded-2xl flex items-center justify-center mb-6 relative overflow-hidden">
               <div className="absolute inset-0 grid grid-cols-6 grid-rows-6 gap-1 p-4">
-                {Array.from({ length: 36 }).map((_, i) => (
+                {qrPattern.map((isDark, i) => (
                   <div 
                     key={i} 
-                    className={`${Math.random() > 0.5 ? 'bg-gray-900' : 'bg-white'} rounded-sm`}
+                    className={`${isDark ? 'bg-gray-900' : 'bg-white'} rounded-sm`}
                   />
                 ))}
               </div>

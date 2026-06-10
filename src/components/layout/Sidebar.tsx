@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import type { LucideProps } from 'lucide-react';
 import {
   Building2,
   BookOpen,
   ClipboardCheck,
-  CalendarDays,
   TrendingUp,
   BarChart3,
   Settings,
@@ -24,7 +24,7 @@ interface SubItem {
 
 interface MenuItem {
   title: string;
-  icon: any;
+  icon: React.ComponentType<LucideProps>;
   path?: string;
   subItems?: SubItem[];
 }

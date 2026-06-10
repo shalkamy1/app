@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Search, Filter, MoreVertical, Mail, Phone, BookOpen, GraduationCap, Plus } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Search, Filter, MoreVertical, Mail, Phone, BookOpen, GraduationCap, Plus, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,29 +17,65 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { students, getUserById } from '@/data/mockData';
+import studentService from '@/services/studentService';
+import type { Student } from '@/types/database';
 
 export function StudentsPage() {
+  const [students, setStudents] = useState<Student[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [programFilter, setProgramFilter] = useState('all');
   const [levelFilter, setLevelFilter] = useState('all');
 
+  useEffect(() => {
+    const fetchStudents = async () => {
+      try {
+        const data = await studentService.getAll();
+        setStudents(data);
+      } catch (error) {
+        console.error('Failed to fetch students:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchStudents();
+  }, []);
+
+  const getProgramName = (program: unknown) => {
+    if (typeof program === 'object' && program !== null && 'name' in program) {
+      return String((program as { name?: unknown }).name || '');
+    }
+    return String(program || '');
+  };
+
   // Get unique programs
-  const programs = Array.from(new Set(students.map(s => s.program)));
+  const programs = Array.from(new Set(students.map(s => getProgramName(s.program)).filter(Boolean)));
 
   // Filter students
   const filteredStudents = students.filter(student => {
-    const user = getUserById(student.user_id);
-    const matchesSearch = !searchQuery || 
-      user?.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      student.program.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      String(student.id).includes(searchQuery);
+    const user = student.user;
+    const programName = getProgramName(student.program);
     
-    const matchesProgram = programFilter === 'all' || student.program === programFilter;
+    const matchesSearch = !searchQuery || 
+      user?.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      programName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      String(student.id).includes(searchQuery) ||
+      (student.code && String(student.code).toLowerCase().includes(searchQuery.toLowerCase()));
+    
+    const matchesProgram = programFilter === 'all' || programName === programFilter;
     const matchesLevel = levelFilter === 'all' || student.level === parseInt(levelFilter);
     
     return matchesSearch && matchesProgram && matchesLevel;
   });
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="w-8 h-8 text-red-500 animate-spin" />
+        <span className="ml-3 text-gray-500">Loading students...</span>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 space-y-6">
@@ -128,24 +164,26 @@ export function StudentsPage() {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {filteredStudents.map((student) => {
-                const user = getUserById(student.user_id);
+                const user = student.user;
+                const programName = getProgramName(student.program);
                 return (
                   <tr key={student.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <div className="w-10 h-10 bg-gradient-to-br from-red-400 to-red-600 rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                          {user?.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
+                          {user?.name?.split(' ').map(n => n[0]).join('').slice(0, 2) || 'ST'}
                         </div>
                         <div>
-                          <p className="font-semibold text-gray-900">{user?.name}</p>
-                          <p className="text-xs text-gray-500">{user?.email}</p>
+                          <p className="font-semibold text-gray-900">{user?.name || 'Unknown Student'}</p>
+                          <p className="text-xs text-gray-500">{user?.email || 'No email'}</p>
+                          <p className="text-xs font-medium text-gray-600 mt-0.5">Code: {student.code || 'N/A'}</p>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
                         <BookOpen className="w-4 h-4 text-gray-400" />
-                        <span className="text-sm text-gray-700">{student.program}</span>
+                        <span className="text-sm text-gray-700">{programName || 'N/A'}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4">

@@ -2,20 +2,16 @@ import { useState, useEffect } from 'react';
 import {
     Users,
     BookOpen,
-    TrendingUp,
     AlertCircle,
     Clock,
     CheckCircle2,
     XCircle,
     GraduationCap,
-    Building2,
     BarChart3,
     Activity,
     Loader2
 } from 'lucide-react';
 import {
-    LineChart,
-    Line,
     XAxis,
     YAxis,
     CartesianGrid,

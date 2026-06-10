@@ -1,9 +1,22 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, Clock, Users, Shield, Star, Edit2, Trash2, Plus, ChevronRight, FileText, UserCheck, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, Mail, Phone, Building2, MapPin, Calendar, Clock, Users, Shield, Star, Edit2, Trash2, Plus, FileText, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import type { StudentAffairsStaff } from './StudentAffairsList';
+export interface StudentAffairsStaff {
+    id: number;
+    user_id: number;
+    name: string;
+    email: string;
+    phone: string;
+    department: string;
+    role: string;
+    status: string;
+    joined_date: string;
+    office: string;
+    cases_handled: number;
+    pending_requests: number;
+}
 
 const STAFF_DATA: StudentAffairsStaff[] = [
     { id: 1, user_id: 201, name: 'Nadia El-Sayed', email: 'nadia.elsayed@edu.com', phone: '+20 (100) 111-2233', department: 'Student Services', role: 'Director', status: 'Active', joined_date: '2017-09-01', office: 'SA-101', cases_handled: 245, pending_requests: 8 },

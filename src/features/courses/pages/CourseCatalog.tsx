@@ -144,9 +144,6 @@ export function CourseCatalog() {
         setForm({ ...form, programs: updated });
     };
 
-    const getProgramName = (programId: number) => {
-        return programs.find(p => p.id === programId)?.name || 'Unknown';
-    };
 
     if (loading) {
         return (

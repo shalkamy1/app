@@ -56,7 +56,7 @@ export function GPAOverview() {
                     <div className="text-2xl font-bold text-indigo-800 mt-1">{avgGPA}</div>
                 </div>
                 <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-100 shadow-sm">
-                    <div className="text-sm text-emerald-700 flex items-center gap-1"><Award size={14} /> Dean's List</div>
+                    <div className="text-sm text-emerald-700 flex items-center gap-1"><Award size={14} /> Honor eligibility </div>
                     <div className="text-2xl font-bold text-emerald-800 mt-1">{data.filter(g => g.standing === "Dean's List").length}</div>
                 </div>
                 <div className="bg-red-50 p-4 rounded-xl border border-red-100 shadow-sm">

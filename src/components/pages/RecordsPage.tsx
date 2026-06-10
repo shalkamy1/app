@@ -35,9 +35,10 @@ interface EnrollmentWithDetails {
     id: number;
     user_id: number;
     credit_hours: number;
-    program: string;
+    program: string | { name?: string } | null;
     level: number;
     is_honor_eligible: boolean;
+    code?: string | number;
     user?: {
       name: string;
       email: string;
@@ -192,7 +193,7 @@ export function RecordsPage() {
                           </div>
                           <div>
                             <p className="font-semibold text-gray-900">{enrollment.student?.user?.name}</p>
-                            <p className="text-xs text-gray-500">ID: {String(enrollment.student_id).padStart(6, '0')}</p>
+                            <p className="text-xs text-gray-500">Code: {enrollment.student?.code || 'N/A'}</p>
                           </div>
                         </div>
                       </td>

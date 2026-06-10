@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, Download, Plus, Eye, Edit2, Trash2, Mail, Briefcase, Building2, Users, GraduationCap, Award, ChevronRight, Loader2, AlertCircle } from 'lucide-react';
+import { Search, Filter, Download, Plus, Eye, Edit2, Trash2, Mail, Briefcase, Building2, Users, GraduationCap, Award, Loader2, AlertCircle } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import facultyService from '@/services/facultyService';
@@ -11,7 +11,7 @@ import { DataPagination } from '@/components/ui/DataPagination';
 interface FacultyForm {
     user_id: number;
     department: string;
-    employment_type: 'professor' | 'teaching assistant';
+    employment_type: string;
 }
 
 const emptyForm: FacultyForm = { user_id: 0, department: '', employment_type: 'professor' };
@@ -35,10 +35,8 @@ export function FacultyMembersList() {
     const [filterType, setFilterType] = useState('');
     const [showFilters, setShowFilters] = useState(false);
     const [modalOpen, setModalOpen] = useState(false);
-    const [viewOpen, setViewOpen] = useState(false);
     const [deleteOpen, setDeleteOpen] = useState(false);
     const [editing, setEditing] = useState<FacultyMemberType | null>(null);
-    const [viewing, setViewing] = useState<FacultyMemberType | null>(null);
     const [deleting, setDeleting] = useState<FacultyMemberType | null>(null);
     const [form, setForm] = useState<FacultyForm>(emptyForm);
 
@@ -89,8 +87,7 @@ export function FacultyMembersList() {
     };
 
     const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); setModalOpen(true); };
-    const openEdit = (f: FacultyMemberType) => { setEditing(f); setForm({ user_id: f.user_id, department: f.department, employment_type: f.employment_type }); setModalOpen(true); };
-    const openView = (f: FacultyMemberType) => { setViewing(f); setViewOpen(true); };
+    const openEdit = (f: FacultyMemberType) => { setEditing(f); setForm({ user_id: f.user_id, department: f.department, employment_type: f.employment_type as string }); setModalOpen(true); };
     const openDelete = (f: FacultyMemberType) => { setDeleting(f); setDeleteOpen(true); };
 
     const handleSave = async () => {
@@ -99,7 +96,7 @@ export function FacultyMembersList() {
             if (editing) {
                 await facultyService.update(editing.id, { department: form.department, employment_type: form.employment_type });
             } else {
-                await facultyService.create({ user_id: form.user_id, department: form.department, employment_type: form.employment_type });
+                await facultyService.create({ user_id: form.user_id, department: form.department, employment_type: form.employment_type as 'professor' | 'teaching assistant' });
             }
             await fetchData();
             setModalOpen(false);
@@ -316,30 +313,6 @@ export function FacultyMembersList() {
                 </div>
             </Modal>
 
-            {/* Quick View Modal */}
-            <Modal isOpen={viewOpen} onClose={() => setViewOpen(false)} title="Faculty Member Details">
-                {viewing && (
-                    <div className="space-y-1">
-                        {([
-                            ['Name', getUserName(viewing.user_id)],
-                            ['Email', getUserEmail(viewing.user_id)],
-                            ['Department', viewing.department],
-                            ['Employment Type', viewing.employment_type === 'professor' ? 'Professor' : 'Teaching Assistant'],
-                        ] as [string, string][]).map(([k, v]) => (
-                            <div key={k} className="flex justify-between py-2.5 border-b border-slate-50 last:border-0">
-                                <span className="text-sm text-slate-400 font-medium">{k}</span>
-                                <span className="text-sm font-semibold text-slate-800">{v}</span>
-                            </div>
-                        ))}
-                        <div className="pt-3">
-                            <button onClick={() => { setViewOpen(false); navigate(`/faculty/${viewing.id}`); }}
-                                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-sm font-semibold rounded-xl hover:shadow-lg hover:shadow-indigo-200 transition-all">
-                                View Full Profile <ChevronRight size={16} />
-                            </button>
-                        </div>
-                    </div>
-                )}
-            </Modal>
 
             <ConfirmDialog isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={handleDelete}
                 title="Delete Faculty Member?" message={`Are you sure you want to remove "${deleting ? getUserName(deleting.user_id) : ''}"? This action cannot be undone.`} />

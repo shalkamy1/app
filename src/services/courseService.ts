@@ -15,12 +15,12 @@ const courseService = {
         return response.data.data ?? response.data;
     },
 
-    async create(data: { code: string; title: string; description?: string; credit_hours: number; programs?: { program: string; level: number }[]; prerequisites?: number[] }): Promise<Course> {
+    async create(data: { code: string; title: string; description?: string; credit_hours: number; programs?: { program_id: number | null; level: number }[]; prerequisites?: number[] }): Promise<Course> {
         const response = await apiClient.post('/api/v1/courses', data);
         return response.data.data ?? response.data;
     },
 
-    async update(id: number, data: { code?: string; title?: string; description?: string; credit_hours?: number; programs?: { program: string; level: number }[]; prerequisites?: number[] }): Promise<Course> {
+    async update(id: number, data: { code?: string; title?: string; description?: string; credit_hours?: number; programs?: { program_id: number | null; level: number }[]; prerequisites?: number[] }): Promise<Course> {
         const response = await apiClient.put(`/api/v1/courses/${id}`, data);
         return response.data.data ?? response.data;
     },

@@ -20,7 +20,6 @@ import { CourseCatalog } from '@/features/courses/pages/CourseCatalog';
 import { Prerequisites } from '@/features/courses/pages/Prerequisites';
 import { RegistrationHub } from '@/features/registration/pages/RegistrationHub';
 import { RegistrationRequests } from '@/features/registration/pages/RegistrationRequests';
-import { ScheduleConflicts } from '@/features/registration/pages/ScheduleConflicts';
 import { ClassSchedules } from '@/features/scheduling/pages/ClassSchedules';
 import { RoomManagement } from '@/features/scheduling/pages/RoomManagement';
 import { AcademicCalendar } from '@/features/scheduling/pages/AcademicCalendar';

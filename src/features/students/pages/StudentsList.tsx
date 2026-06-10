@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Search, Filter, Download, Plus, Eye, Edit2, Trash2, Loader2, AlertCircle } from 'lucide-react';
+import { Search, Plus, Eye, Edit2, Trash2, Loader2, AlertCircle, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { SendWarningModal } from '@/components/ui/SendWarningModal';
 import studentService from '@/services/studentService';
 import userService from '@/services/userService';
 import programService from '@/services/programService';
@@ -32,6 +33,8 @@ export function StudentsList() {
     const [editing, setEditing] = useState<Student | null>(null);
     const [deleting, setDeleting] = useState<Student | null>(null);
     const [form, setForm] = useState<StudentForm>(emptyForm);
+    const [warningTarget, setWarningTarget] = useState<{ id: number; name: string } | null>(null);
+    const [successMsg, setSuccessMsg] = useState('');
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
@@ -84,7 +87,7 @@ export function StudentsList() {
         const email = getUserEmail(s.user_id).toLowerCase();
         const term = searchTerm.toLowerCase();
         const programName = getProgramName(s.program).toLowerCase();
-        return name.includes(term) || email.includes(term) || programName.includes(term) || String(s.id).includes(term);
+        return name.includes(term) || email.includes(term) || programName.includes(term) || String(s.id).includes(term) || (s.code && String(s.code).toLowerCase().includes(term));
     });
 
     const getProgramId = (program: any): number => {
@@ -96,6 +99,11 @@ export function StudentsList() {
     const openEdit = (s: Student) => { setEditing(s); setForm({ user_id: s.user_id, credit_hours: s.credit_hours, program_id: getProgramId(s.program), level: s.level }); setModalOpen(true); };
     const openView = (s: Student) => { navigate(`/students/${s.id}`); };
     const openDelete = (s: Student) => { setDeleting(s); setDeleteOpen(true); };
+    const openWarning = (s: Student) => { setWarningTarget({ id: s.id, name: getUserName(s.user_id) }); };
+    const handleWarnSuccess = (name: string) => {
+        setSuccessMsg(`Warning sent to ${name} successfully!`);
+        setTimeout(() => setSuccessMsg(''), 4000);
+    };
 
     const handleSave = async () => {
         try {
@@ -158,12 +166,11 @@ export function StudentsList() {
             <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row gap-4 justify-between items-center">
                 <div className="relative w-full sm:max-w-md">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                    <input type="text" placeholder="Search by name, ID, or program..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+                    <input type="text" placeholder="Search by name, code, email, or program..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
                         className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none" />
                 </div>
                 <div className="flex items-center gap-3 w-full sm:w-auto">
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 shadow-sm w-full sm:w-auto"><Filter size={16} /> Filters</button>
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 shadow-sm w-full sm:w-auto"><Download size={16} /> Export</button>
+
                 </div>
             </div>
 
@@ -173,7 +180,7 @@ export function StudentsList() {
                         <thead className="bg-slate-50/50 text-slate-500 font-medium border-b border-slate-200">
                             <tr>
                                 <th className="px-6 py-4"><input type="checkbox" className="rounded border-slate-300 text-indigo-600" /></th>
-                                <th className="px-6 py-4">ID</th>
+                                <th className="px-6 py-4">Code</th>
                                 <th className="px-6 py-4">Name</th>
                                 <th className="px-6 py-4">Program</th>
                                 <th className="px-6 py-4">Level</th>
@@ -186,7 +193,9 @@ export function StudentsList() {
                             {filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map((student) => (
                                 <tr key={student.id} className="hover:bg-slate-50/50 transition-colors">
                                     <td className="px-6 py-4"><input type="checkbox" className="rounded border-slate-300 text-indigo-600" /></td>
-                                    <td className="px-6 py-4 font-medium text-slate-700">{student.id}</td>
+                                    <td className="px-6 py-4">
+                                        <div className="font-bold text-slate-700">{student.code || 'N/A'}</div>
+                                    </td>
                                     <td className="px-6 py-4">
                                         <div className="text-slate-800 font-medium">{getUserName(student.user_id)}</div>
                                         <div className="text-slate-400 text-xs mt-0.5">{getUserEmail(student.user_id)}</div>
@@ -203,6 +212,7 @@ export function StudentsList() {
                                         <div className="flex items-center justify-end gap-2">
                                             <button onClick={() => openView(student)} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors" title="View"><Eye size={16} /></button>
                                             <button onClick={() => openEdit(student)} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors" title="Edit"><Edit2 size={16} /></button>
+                                            <button onClick={() => openWarning(student)} className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-md transition-colors" title="Send Warning"><AlertTriangle size={16} /></button>
                                             <button onClick={() => openDelete(student)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors" title="Delete"><Trash2 size={16} /></button>
                                         </div>
                                     </td>
@@ -270,6 +280,23 @@ export function StudentsList() {
             {/* Delete Confirm */}
             <ConfirmDialog isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={handleDelete}
                 title="Delete Student?" message={`Are you sure you want to delete "${deleting ? getUserName(deleting.user_id) : ''}"? This action cannot be undone.`} />
+
+            {/* Send Warning Modal */}
+            {warningTarget && (
+                <SendWarningModal
+                    student={warningTarget}
+                    onClose={() => setWarningTarget(null)}
+                    onSuccess={handleWarnSuccess}
+                />
+            )}
+
+            {/* Success Toast */}
+            {successMsg && (
+                <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-5 py-3.5 bg-emerald-600 text-white text-sm font-medium rounded-xl shadow-lg animate-in slide-in-from-bottom-4 duration-300">
+                    <span>✅</span>
+                    {successMsg}
+                </div>
+            )}
         </div>
     );
 }

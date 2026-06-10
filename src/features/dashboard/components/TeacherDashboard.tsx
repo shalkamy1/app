@@ -4,12 +4,8 @@ import {
     Users,
     ClipboardCheck,
     Clock,
-    CheckCircle2,
     Calendar,
-    TrendingUp,
     FileText,
-    Star,
-    Activity,
     ChevronRight,
     BarChart3,
     Loader2

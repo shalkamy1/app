@@ -19,6 +19,7 @@ export interface AttendanceRecord {
     status: 'present' | 'absent' | 'late' | 'excused';
     student?: {
         id: number;
+        code?: string;
         user?: {
             name: string;
             email: string;

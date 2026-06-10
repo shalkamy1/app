@@ -67,9 +67,14 @@ export function StudentPhonesList() {
         return user?.name || `User #${student.user_id}`;
     };
 
+    const getStudentCode = (studentId: number) => {
+        const student = students.find(s => s.id === studentId);
+        return student?.code || 'N/A';
+    };
+
     const filtered = data.filter(p => {
         const term = searchTerm.toLowerCase();
-        return getStudentName(p.student_id).toLowerCase().includes(term) || p.phone.includes(term) || String(p.id).includes(term);
+        return getStudentName(p.student_id).toLowerCase().includes(term) || getStudentCode(p.student_id)?.toString().toLowerCase().includes(term) || p.phone.includes(term) || String(p.id).includes(term);
     });
 
     const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); setModalOpen(true); };
@@ -149,7 +154,6 @@ export function StudentPhonesList() {
                         <thead className="bg-slate-50/50 text-slate-500 font-medium border-b border-slate-200">
                             <tr>
                                 <th className="px-6 py-4"><input type="checkbox" className="rounded border-slate-300 text-indigo-600" /></th>
-                                <th className="px-6 py-4">ID</th>
                                 <th className="px-6 py-4">Student</th>
                                 <th className="px-6 py-4">Phone Number</th>
                                 <th className="px-6 py-4 text-right">Actions</th>
@@ -159,10 +163,9 @@ export function StudentPhonesList() {
                             {filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage).map(phone => (
                                 <tr key={phone.id} className="hover:bg-slate-50/50 transition-colors">
                                     <td className="px-6 py-4"><input type="checkbox" className="rounded border-slate-300 text-indigo-600" /></td>
-                                    <td className="px-6 py-4 font-medium text-slate-700">{phone.id}</td>
                                     <td className="px-6 py-4">
                                         <p className="font-medium text-slate-800">{getStudentName(phone.student_id)}</p>
-                                        <p className="text-xs text-slate-400">Student ID: {phone.student_id}</p>
+                                        <p className="text-xs text-slate-400">Code: {getStudentCode(phone.student_id)}</p>
                                     </td>
                                     <td className="px-6 py-4">
                                         <span className="flex items-center gap-2 text-slate-700"><Phone size={14} className="text-slate-400" />{phone.phone}</span>
@@ -199,7 +202,7 @@ export function StudentPhonesList() {
                             <select value={form.student_id} onChange={e => setForm({ ...form, student_id: Number(e.target.value) })}
                                 className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none">
                                 <option value={0}>Select student...</option>
-                                {students.map(s => <option key={s.id} value={s.id}>{getStudentName(s.id)} (ID: {s.id})</option>)}
+                                {students.map(s => <option key={s.id} value={s.id}>{getStudentName(s.id)} (Code: {s.code || 'N/A'})</option>)}
                             </select>
                         </div>
                     )}

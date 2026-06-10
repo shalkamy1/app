@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Plus, Filter, Download, Eye, Edit2, Trash2, Shield, Loader2, AlertCircle } from 'lucide-react';
+import { Search, Plus, Filter, Download, Eye, Edit2, Trash2, Loader2, AlertCircle } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import userService from '@/services/userService';

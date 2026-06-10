@@ -139,7 +139,7 @@ export function StudentProfile() {
                 
                 <div className="flex-1 z-10 space-y-3 w-full">
                     <div>
-                        <h2 className="text-2xl font-extrabold text-slate-800">{user?.name || `Student #${student.id}`}</h2>
+                        <h2 className="text-2xl font-extrabold text-slate-800">{user?.name || `Student #${student.code || student.id}`}</h2>
                         <div className="flex flex-wrap items-center gap-4 mt-2 text-sm text-slate-600">
                             <span className="flex items-center gap-1.5 font-medium"><Mail size={16} className="text-slate-400" /> {user?.email || 'No email provided'}</span>
                             <span className="flex items-center gap-1.5 font-medium"><Phone size={16} className="text-slate-400" /> +1 (555) 000-0000</span>
@@ -181,7 +181,7 @@ export function StudentProfile() {
                                 <div className="bg-slate-50 rounded-xl p-4 space-y-3">
                                     <div className="flex justify-between items-center pb-3 border-b border-slate-200/60">
                                         <span className="text-sm font-medium text-slate-500">Program</span>
-                                        <span className="text-sm font-bold text-slate-800">{student.program || 'Not specified'}</span>
+                                        <span className="text-sm font-bold text-slate-800">{typeof student.program === 'object' && student.program !== null ? (student.program as any).name || 'Not specified' : student.program || 'Not specified'}</span>
                                     </div>
                                     <div className="flex justify-between items-center pb-3 border-b border-slate-200/60">
                                         <span className="text-sm font-medium text-slate-500">Current Level</span>
@@ -202,8 +202,8 @@ export function StudentProfile() {
                                 <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2"><Clock className="text-violet-500" /> Enrollment Status</h3>
                                 <div className="bg-slate-50 rounded-xl p-4 space-y-3">
                                     <div className="flex justify-between items-center pb-3 border-b border-slate-200/60">
-                                        <span className="text-sm font-medium text-slate-500">Registry ID</span>
-                                        <span className="text-sm font-bold text-slate-800">#{student.id}</span>
+                                        <span className="text-sm font-medium text-slate-500">Student Code</span>
+                                        <span className="text-sm font-bold text-slate-800">{student.code || 'N/A'}</span>
                                     </div>
                                     <div className="flex justify-between items-center pb-3 border-b border-slate-200/60">
                                         <span className="text-sm font-medium text-slate-500">Enrolled Since</span>

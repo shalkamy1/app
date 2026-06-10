@@ -4,11 +4,11 @@ export interface User {
   id: number;
   name: string;
   email: string;
-  role: string;
+  role?: string;
   email_verified_at?: string;
   profile_picture_url?: string;
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
 }
 
 export interface Program {
@@ -25,9 +25,10 @@ export interface Student {
   user?: User;
   credit_hours: number;
   program_id?: number;
-  program: Program | string | null;
+  program: Program | string;
   level: number;
   is_honor_eligible: boolean;
+  code?: string | number;
   created_at?: string;
   updated_at?: string;
 }
@@ -45,7 +46,7 @@ export interface FacultyMember {
   user_id: number;
   user?: User;
   department: string;
-  employment_type: 'professor' | 'teaching assistant';
+  employment_type: 'professor' | 'teaching assistant' | 'full_time' | 'part_time';
   status?: string;
   created_at?: string;
   updated_at?: string;
@@ -198,6 +199,7 @@ export interface StudentRequest {
   details?: string;
   status: 'pending' | 'approved' | 'rejected' | 'in_progress';
   comment?: string;
+  attachment_url?: string;
   created_at?: string;
   updated_at?: string;
 }

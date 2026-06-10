@@ -76,6 +76,11 @@ export function GradesManagement() {
         return user?.name || `User #${student.user_id}`;
     };
 
+    const getStudentCode = (studentId: number) => {
+        const student = students.find(s => s.id === studentId);
+        return student?.code || 'N/A';
+    };
+
     const getCourseInfo = (tcId: number) => {
         const tc = teacherCourses.find(t => t.id === tcId);
         if (!tc) return { code: 'N/A', title: 'Unknown', room: '' };
@@ -89,11 +94,12 @@ export function GradesManagement() {
 
     const filtered = enrollments.filter(e => {
         const sName = getStudentName(e.student_id).toLowerCase();
+        const sCode = getStudentCode(e.student_id)?.toString().toLowerCase() || '';
         const tc = teacherCourses.find(t => t.id === e.teacher_course_id);
         const cInfo = getCourseInfo(e.teacher_course_id);
         const term = searchTerm.toLowerCase();
         
-        const matchSearch = sName.includes(term) || cInfo.code.toLowerCase().includes(term) || (e.letter_grade || '').toLowerCase().includes(term);
+        const matchSearch = sName.includes(term) || sCode.includes(term) || cInfo.code.toLowerCase().includes(term) || (e.letter_grade || '').toLowerCase().includes(term);
         const matchSemester = selectedSemester === '' || (tc && tc.semester_id === selectedSemester);
         
         return matchSearch && matchSemester;
@@ -180,7 +186,7 @@ export function GradesManagement() {
                                     <tr key={e.id} className="hover:bg-slate-50/50 transition-colors">
                                         <td className="px-6 py-4">
                                             <div className="text-slate-800 font-medium">{getStudentName(e.student_id)}</div>
-                                            <div className="text-slate-400 text-xs mt-0.5">ID: {e.student_id}</div>
+                                            <div className="text-slate-400 text-xs mt-0.5">Code: {getStudentCode(e.student_id)}</div>
                                         </td>
                                         <td className="px-6 py-4">
                                             <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs font-mono">{cInfo.code}</span>
@@ -238,7 +244,7 @@ export function GradesManagement() {
                         <div className="space-y-3">
                             {Object.entries({
                                 'Student': getStudentName(viewing.student_id),
-                                'Student ID': viewing.student_id,
+                                'Student Code': getStudentCode(viewing.student_id),
                                 'Course': `${cInfo.code} - ${cInfo.title}`,
                                 'Room': cInfo.room || 'N/A',
                                 'Status': viewing.status,

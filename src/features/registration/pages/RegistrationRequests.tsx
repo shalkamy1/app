@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import semesterService from '@/services/semesterService';
 import type { Semester } from '@/types/database';
-import { Search, Eye, Edit2, Trash2, CheckCircle2, XCircle, Clock, AlertCircle } from 'lucide-react';
+import { Search, Eye, Edit2, Trash2, CheckCircle2, XCircle, Clock } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 

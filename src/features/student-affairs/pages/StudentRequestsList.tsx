@@ -74,8 +74,13 @@ export function StudentRequestsList() {
         return user?.name || `User #${student.user_id}`;
     };
 
+    const getStudentCode = (studentId: number) => {
+        const student = students.find(s => s.id === studentId);
+        return student?.code || 'N/A';
+    };
+
     const filtered = data.filter(r => {
-        const matchesSearch = [getStudentName(r.student_id), r.request_type, r.details || ''].some(v => v.toLowerCase().includes(searchTerm.toLowerCase()));
+        const matchesSearch = [getStudentName(r.student_id), getStudentCode(r.student_id)?.toString(), r.request_type, r.details || ''].some(v => v?.toLowerCase().includes(searchTerm.toLowerCase()));
         const matchesStatus = !filterStatus || r.status === filterStatus;
         const matchesType = !filterType || r.request_type === filterType;
         return matchesSearch && matchesStatus && matchesType;
@@ -239,7 +244,7 @@ export function StudentRequestsList() {
                                                 </div>
                                                 <div>
                                                     <p className="font-bold text-slate-800">{getStudentName(req.student_id)}</p>
-                                                    <p className="text-xs text-slate-400 font-medium">ID: {req.student_id}</p>
+                                                    <p className="text-xs text-slate-400 font-medium">Code: {getStudentCode(req.student_id)}</p>
                                                 </div>
                                             </div>
                                         </td>
@@ -294,7 +299,7 @@ export function StudentRequestsList() {
                             <select value={form.student_id} onChange={e => setForm({ ...form, student_id: Number(e.target.value) })}
                                 className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-teal-500 outline-none">
                                 <option value={0}>Select student...</option>
-                                {students.map(s => <option key={s.id} value={s.id}>{getStudentName(s.id)} (ID: {s.id})</option>)}
+                                {students.map(s => <option key={s.id} value={s.id}>{getStudentName(s.id)} (Code: {s.code || 'N/A'})</option>)}
                             </select>
                         </div>
                     )}
@@ -337,20 +342,33 @@ export function StudentRequestsList() {
             {/* View Modal */}
             <Modal isOpen={viewOpen} onClose={() => setViewOpen(false)} title="Request Details">
                 {viewing && (
-                    <div className="space-y-1">
-                        {([
-                            ['Student', getStudentName(viewing.student_id)],
-                            ['Request Type', viewing.request_type],
-                            ['Status', statusConfig[viewing.status]?.label || viewing.status],
-                            ['Details', viewing.details || '—'],
-                            ['Comment', viewing.comment || '—'],
-                            ['Created', viewing.created_at ? new Date(viewing.created_at).toLocaleDateString() : '—'],
-                        ] as [string, string][]).map(([k, v]) => (
-                            <div key={k} className="flex justify-between py-2.5 border-b border-slate-50 last:border-0 gap-4">
-                                <span className="text-sm text-slate-400 font-medium shrink-0">{k}</span>
-                                <span className="text-sm font-semibold text-slate-800 text-right">{v}</span>
+                    <div className="space-y-4">
+                        <div className="space-y-1">
+                            {([
+                                ['Student', getStudentName(viewing.student_id)],
+                                ['Request Type', viewing.request_type],
+                                ['Status', statusConfig[viewing.status]?.label || viewing.status],
+                                ['Details', viewing.details || '—'],
+                                ['Comment', viewing.comment || '—'],
+                                ['Created', viewing.created_at ? new Date(viewing.created_at).toLocaleDateString() : '—'],
+                            ] as [string, string][]).map(([k, v]) => (
+                                <div key={k} className="flex justify-between py-2.5 border-b border-slate-50 last:border-0 gap-4">
+                                    <span className="text-sm text-slate-400 font-medium shrink-0">{k}</span>
+                                    <span className="text-sm font-semibold text-slate-800 text-right">{v}</span>
+                                </div>
+                            ))}
+                        </div>
+                        {viewing.attachment_url && (
+                            <div className="pt-2">
+                                <span className="block text-sm text-slate-400 font-medium mb-3">Attachment</span>
+                                <a href={viewing.attachment_url} target="_blank" rel="noreferrer" className="block w-full overflow-hidden rounded-xl border border-slate-200 hover:border-teal-300 transition-colors shadow-sm cursor-pointer group relative">
+                                    <img src={viewing.attachment_url} alt="Request Attachment" className="w-full h-auto object-cover max-h-64 group-hover:opacity-90 transition-opacity" />
+                                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <Eye className="text-white" size={24} />
+                                    </div>
+                                </a>
                             </div>
-                        ))}
+                        )}
                     </div>
                 )}
             </Modal>

@@ -46,6 +46,7 @@ export function RequestsTable({ requests, type: _type, onApprove, onReject }: Re
     return {
       name: student?.user?.name || 'Unknown',
       id: student?.id || studentId,
+      code: student?.code || 'N/A',
     };
   };
 
@@ -123,7 +124,7 @@ export function RequestsTable({ requests, type: _type, onApprove, onReject }: Re
                       </div>
                       <div>
                         <p className="font-semibold text-gray-900">{studentInfo.name}</p>
-                        <p className="text-xs text-gray-500">ID: {String(studentInfo.id).padStart(6, '0')}</p>
+                        <p className="text-xs text-gray-500">Code: {studentInfo.code}</p>
                       </div>
                     </div>
                   </td>
