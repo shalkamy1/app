@@ -5,7 +5,10 @@ import type { CourseMaterial } from '@/types/database';
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 function getAuthHeaders(): Record<string, string> {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const headers: Record<string, string> = {
+        Accept: 'application/json',
+        'ngrok-skip-browser-warning': 'true',
+    };
     const token = localStorage.getItem('auth_token');
     if (token) headers.Authorization = `Bearer ${token}`;
     return headers;
