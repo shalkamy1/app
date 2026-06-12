@@ -149,12 +149,21 @@ const MENU_SECTIONS: MenuSection[] = [
   }
 ];
 
-export function Sidebar() {
+interface SidebarProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
+export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
   const location = useLocation();
   const currentUser = authService.getUser();
   const userRole = currentUser?.role || 'admin';
   const roleLabel = ROLE_LABELS[userRole as keyof typeof ROLE_LABELS] || userRole;
+
+  const handleLinkClick = () => {
+    if (onClose) onClose();
+  };
 
   // Get allowed menu items for current role
   const allowedItems = ROLE_SIDEBAR_ITEMS[userRole] || [];
@@ -223,7 +232,21 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="w-72 bg-slate-950 border-r border-white/5 flex flex-col h-full text-slate-400 relative z-50 shadow-2xl overflow-hidden">
+    <>
+      {/* Mobile Backdrop */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-40 md:hidden transition-all duration-300"
+          onClick={onClose}
+        />
+      )}
+
+      <aside className={`
+        w-72 bg-slate-950 border-r border-white/5 flex flex-col h-full text-slate-400
+        fixed inset-y-0 left-0 z-50 md:relative md:flex
+        transition-transform duration-300 ease-in-out shadow-2xl overflow-hidden
+        ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+      `}>
       {/* Premium Background Effects */}
       <div className="absolute inset-0 bg-gradient-to-b from-indigo-500/5 via-transparent to-transparent pointer-events-none" />
       <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-white/10 to-transparent" />
@@ -265,6 +288,7 @@ export function Sidebar() {
                     <NavLink
                       key={item.title}
                       to={item.path!}
+                      onClick={handleLinkClick}
                       className={({ isActive }) => `
                         group relative flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300
                         ${isActive
@@ -308,6 +332,7 @@ export function Sidebar() {
                           <NavLink
                             key={sub.title}
                             to={sub.path}
+                            onClick={handleLinkClick}
                             className={({ isActive }) => `
                               relative block py-2 px-4 text-xs font-semibold rounded-lg transition-all duration-200 active:scale-95
                               ${isActive
@@ -352,5 +377,6 @@ export function Sidebar() {
         </div>
       </div>
     </aside>
+    </>
   );
 }

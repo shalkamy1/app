@@ -1,17 +1,22 @@
 import { useState, useRef } from 'react';
-import { Bell, Search, Settings, Camera, Loader2 } from 'lucide-react';
+import { Bell, Search, Settings, Camera, Loader2, Menu } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import authService from '@/services/authService';
 import userService from '@/services/userService';
 import { ROLE_LABELS } from '@/config/roles';
 
-export function Header() {
+interface HeaderProps {
+  onMenuToggle?: () => void;
+}
+
+export function Header({ onMenuToggle }: HeaderProps) {
   const location = useLocation();
   const [currentUser, setCurrentUser] = useState(authService.getUser());
   const userRole = currentUser?.role || '';
   const roleLabel = ROLE_LABELS[userRole as keyof typeof ROLE_LABELS] || userRole;
 
   const [isUploading, setIsUploading] = useState(false);
+  const [imageError, setImageError] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -24,6 +29,7 @@ export function Header() {
         const updatedUser = { ...currentUser, profile_picture_url: response.url };
         setCurrentUser(updatedUser);
         authService.updateStoredUser({ profile_picture_url: response.url });
+        setImageError(false);
     } catch (err) {
         console.error("Failed to upload image", err);
         alert("Failed to upload image.");
@@ -51,9 +57,16 @@ export function Header() {
   };
 
   return (
-    <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 flex-shrink-0 z-10 sticky top-0">
+    <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 md:px-6 flex-shrink-0 z-10 sticky top-0">
       <div className="flex items-center gap-4 flex-1">
-        <h2 className="text-lg font-semibold text-slate-800 tracking-tight">
+        <button
+          onClick={onMenuToggle}
+          className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg md:hidden transition-colors"
+          aria-label="Open Sidebar"
+        >
+          <Menu size={20} />
+        </button>
+        <h2 className="text-sm md:text-lg font-semibold text-slate-800 tracking-tight truncate">
           {getBreadcrumbs()}
         </h2>
       </div>
@@ -85,8 +98,13 @@ export function Header() {
               className="relative group w-8 h-8 rounded-full shadow-sm overflow-hidden cursor-pointer flex-shrink-0" 
               onClick={() => fileInputRef.current?.click()}
             >
-              {currentUser?.profile_picture_url ? (
-                <img src={currentUser.profile_picture_url} alt="Profile" className="w-full h-full object-cover bg-white" />
+              {currentUser?.profile_picture_url && !imageError ? (
+                <img 
+                  src={currentUser.profile_picture_url} 
+                  alt="Profile" 
+                  className="w-full h-full object-cover bg-white" 
+                  onError={() => setImageError(true)}
+                />
               ) : (
                 <div className="w-full h-full bg-gradient-to-tr from-indigo-500 to-violet-500 text-white flex items-center justify-center font-bold text-sm">
                   {getInitials(currentUser?.name)}
