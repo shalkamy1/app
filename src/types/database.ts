@@ -46,7 +46,7 @@ export interface FacultyMember {
   user_id: number;
   user?: User;
   department: string;
-  employment_type: 'professor' | 'teaching assistant' | 'full_time' | 'part_time';
+  employment_type: 'professor' | 'teacher_assistant' | 'teaching assistant' | 'full_time' | 'part_time';
   status?: string;
   created_at?: string;
   updated_at?: string;

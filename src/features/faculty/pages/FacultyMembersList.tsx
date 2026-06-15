@@ -82,7 +82,7 @@ export function FacultyMembersList() {
     const stats = {
         total: data.length,
         professors: data.filter(f => f.employment_type === 'professor').length,
-        tAs: data.filter(f => f.employment_type === 'teaching assistant').length,
+        tAs: data.filter(f => f.employment_type === 'teacher_assistant').length,
         depts: [...new Set(data.map(f => f.department))].length,
     };
 
@@ -96,7 +96,7 @@ export function FacultyMembersList() {
             if (editing) {
                 await facultyService.update(editing.id, { department: form.department, employment_type: form.employment_type });
             } else {
-                await facultyService.create({ user_id: form.user_id, department: form.department, employment_type: form.employment_type as 'professor' | 'teaching assistant' });
+                await facultyService.create({ user_id: form.user_id, department: form.department, employment_type: form.employment_type as 'professor' | 'teacher_assistant' });
             }
             await fetchData();
             setModalOpen(false);
@@ -195,7 +195,7 @@ export function FacultyMembersList() {
                         <select value={filterType} onChange={e => setFilterType(e.target.value)} className="px-3.5 py-2 border border-slate-200 rounded-xl text-sm bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none transition-all">
                             <option value="">All Types</option>
                             <option value="professor">Professor</option>
-                            <option value="teaching assistant">Teaching Assistant</option>
+                            <option value="teacher_assistant">Teaching Assistant</option>
                         </select>
                         {(filterDept || filterType) && (
                             <button onClick={() => { setFilterDept(''); setFilterType(''); }} className="px-3.5 py-2 text-xs text-red-600 hover:bg-red-50 rounded-xl transition-colors font-semibold border border-transparent hover:border-red-100">
@@ -298,9 +298,9 @@ export function FacultyMembersList() {
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-slate-700 mb-1">Employment Type</label>
-                            <select value={form.employment_type} onChange={e => setForm({ ...form, employment_type: e.target.value as 'professor' | 'teaching assistant' })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none">
+                            <select value={form.employment_type} onChange={e => setForm({ ...form, employment_type: e.target.value as 'professor' | 'teacher_assistant' })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none">
                                 <option value="professor">Professor</option>
-                                <option value="teaching assistant">Teaching Assistant</option>
+                                <option value="teacher_assistant">Teaching Assistant</option>
                             </select>
                         </div>
                     </div>
