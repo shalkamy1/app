@@ -81,7 +81,7 @@ export function Semesters() {
         setEditing(semester);
         setForm({
             name: semester.name,
-            type: semester.type,
+            type: semester.type ? (semester.type.toLowerCase() as any) : 'fall',
             academic_year: semester.academic_year,
             start_date: formatDateForInput(semester.start_date),
             end_date: formatDateForInput(semester.end_date),
@@ -226,8 +226,8 @@ export function Semesters() {
                                     <h3 className="text-lg font-bold text-slate-800 leading-tight block">
                                         {semester.name}
                                     </h3>
-                                    <span className={`inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-semibold ${typeColors[semester.type] || 'bg-slate-100 text-slate-700'}`}>
-                                        {typeLabels[semester.type] || semester.type} {semester.academic_year}
+                                    <span className={`inline-block mt-2 px-2.5 py-0.5 rounded-full text-xs font-semibold ${typeColors[semester.type?.toLowerCase()] || 'bg-slate-100 text-slate-700'}`}>
+                                        {typeLabels[semester.type?.toLowerCase()] || semester.type} {semester.academic_year}
                                     </span>
                                 </div>
                             </div>
