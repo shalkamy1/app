@@ -5,6 +5,7 @@ import studentService from '@/services/studentService';
 import studentCourseService from '@/services/studentCourseService';
 import userService from '@/services/userService';
 import type { Student, StudentCourse, User } from '@/types/database';
+import { resolveMediaUrl } from '@/lib/mediaUrl';
 
 export function StudentProfile() {
     const { id } = useParams<{ id: string }>();
@@ -113,7 +114,7 @@ export function StudentProfile() {
                 
                 <div className="relative group shrink-0 z-10 w-24 h-24">
                     {user?.profile_picture_url ? (
-                        <img src={user.profile_picture_url} alt={user.name} className="w-full h-full object-cover rounded-full shadow-sm bg-white" />
+                        <img src={resolveMediaUrl(user.profile_picture_url) || ''} alt={user.name} className="w-full h-full object-cover rounded-full shadow-sm bg-white" />
                     ) : (
                         <div className="w-full h-full rounded-full bg-gradient-to-br from-indigo-100 to-violet-100 flex items-center justify-center text-indigo-700 text-3xl font-extrabold shadow-sm">
                             {user?.name?.charAt(0) || 'S'}

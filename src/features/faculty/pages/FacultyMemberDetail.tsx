@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { resolveMediaUrl } from '@/lib/mediaUrl';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Mail, Building2, Briefcase, Calendar, Clock, BookOpen, Plus, Edit2, Trash2, GraduationCap, ChevronRight, Eye, Camera, Loader2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
@@ -225,7 +226,7 @@ export function FacultyMemberDetail() {
                         <div className="relative group shrink-0 z-10 w-28 h-28">
                             <div className="w-full h-full rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-purple-600 flex items-center justify-center text-white text-3xl font-bold shadow-xl shadow-indigo-300/40 ring-4 ring-white transition-transform group-hover:scale-105 overflow-hidden">
                                 {faculty.user?.profile_picture_url ? (
-                                    <img src={faculty.user.profile_picture_url} className="w-full h-full object-cover bg-white" alt={faculty.user.name || 'Profile'} />
+                                    <img src={resolveMediaUrl(faculty.user.profile_picture_url) || ''} className="w-full h-full object-cover bg-white" alt={faculty.user.name || 'Profile'} />
                                 ) : (
                                     initials
                                 )}

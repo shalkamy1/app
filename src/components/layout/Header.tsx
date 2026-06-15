@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import authService from '@/services/authService';
 import userService from '@/services/userService';
 import { ROLE_LABELS } from '@/config/roles';
+import { resolveMediaUrl } from '@/lib/mediaUrl';
 
 interface HeaderProps {
   onMenuToggle?: () => void;
@@ -100,7 +101,7 @@ export function Header({ onMenuToggle }: HeaderProps) {
             >
               {currentUser?.profile_picture_url && !imageError ? (
                 <img 
-                  src={currentUser.profile_picture_url} 
+                  src={resolveMediaUrl(currentUser.profile_picture_url) || ''} 
                   alt="Profile" 
                   className="w-full h-full object-cover bg-white" 
                   onError={() => setImageError(true)}

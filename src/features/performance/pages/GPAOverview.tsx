@@ -119,7 +119,7 @@ export function GPAOverview() {
                                             g.standing === 'Very Good' || g.standing === 'Good' ? 'bg-blue-100 text-blue-700' : 
                                             'bg-red-100 text-red-700'
                                         }`}>
-                                            {g.standing}
+                                            {g.standing === "Dean's List" ? 'Honor eligibility' : g.standing}
                                         </span>
                                     </td>
                                     <td className="px-6 py-4 text-right">
@@ -153,7 +153,7 @@ export function GPAOverview() {
                             'Cumulative GPA': Number(viewing.cumGPA || 0).toFixed(2), 
                             'Term GPA': Number(viewing.termGPA || 0).toFixed(2), 
                             Credits: viewing.credits, 
-                            Standing: viewing.standing 
+                            Standing: viewing.standing === "Dean's List" ? 'Honor eligibility' : viewing.standing 
                         }).map(([k, v]) => (
                             <div key={k} className="flex justify-between py-2 border-b border-slate-100 last:border-0">
                                 <span className="text-sm text-slate-500">{k}</span>
