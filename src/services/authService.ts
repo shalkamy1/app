@@ -1,5 +1,4 @@
 import apiClient from './apiClient';
-import type { UserRole } from '@/config/roles';
 
 export interface LoginResponse {
     token: string;
