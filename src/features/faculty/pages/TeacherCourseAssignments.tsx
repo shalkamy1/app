@@ -10,6 +10,7 @@ import userService from '@/services/userService';
 import authService from '@/services/authService';
 import semesterService from '@/services/semesterService';
 import type { TeacherCourse, FacultyMember, Course, User, Semester } from '@/types/database';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 interface AssignmentForm {
     semester_id: number;
@@ -76,6 +77,13 @@ export function TeacherCourseAssignments() {
     const [conflictOpen, setConflictOpen] = useState(false);
     const [conflictInfo, setConflictInfo] = useState<{ teacherName: string; courseCode: string; time: string; day: string } | null>(null);
 
+    const { errors, validate, clearError, resetErrors, inputClass } = useFormValidation<AssignmentForm>({
+        teacher_id: [{ type: 'required', message: 'Please select an instructor' }, { type: 'min', value: 1, message: 'Please select an instructor' }],
+        course_id: [{ type: 'required', message: 'Please select a course' }, { type: 'min', value: 1, message: 'Please select a course' }],
+        room: [{ type: 'required', message: 'Room is required' }],
+        capacity: [{ type: 'required' }, { type: 'min', value: 1, message: 'Capacity must be at least 1' }]
+    });
+
     const currentUser = authService.getUser();
     const isFaculty = currentUser?.role === 'faculty_member';
 
@@ -141,7 +149,7 @@ export function TeacherCourseAssignments() {
     const startIndex = (currentPage - 1) * itemsPerPage;
     const paginatedData = filtered.slice(startIndex, startIndex + itemsPerPage);
 
-    const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); setModalOpen(true); };
+    const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); resetErrors(); setModalOpen(true); };
     const openEdit = (tc: TeacherCourse) => {
         setEditing(tc);
         setForm({
@@ -156,6 +164,7 @@ export function TeacherCourseAssignments() {
             room: tc.room || '',
             section: tc.section || ''
         });
+        resetErrors();
         setModalOpen(true);
     };
     const openView = (tc: TeacherCourse) => { navigate(`/teaching/${tc.id}`); };
@@ -193,6 +202,7 @@ export function TeacherCourseAssignments() {
     };
 
     const handleSave = () => {
+        if (!validate(form)) return;
         const conflict = checkScheduleOverlap(
             form.teacher_id,
             form.day,
@@ -575,17 +585,18 @@ export function TeacherCourseAssignments() {
                                     </select>
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-slate-700 mb-1">Instructor</label>
-                                    <select value={form.teacher_id} onChange={e => setForm({ ...form, teacher_id: parseInt(e.target.value) || 0 })}
-                                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none">
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Instructor <span className="text-red-500">*</span></label>
+                                    <select value={form.teacher_id} onChange={e => { setForm({ ...form, teacher_id: parseInt(e.target.value) || 0 }); clearError('teacher_id'); }}
+                                        className={inputClass('teacher_id', 'w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-1 outline-none transition-all')}>
                                         <option value={0}>Select instructor...</option>
                                         {teachers.map(t => <option key={t.id} value={t.id}>{getTeacherName(t.id)}</option>)}
                                     </select>
+                                    {errors.teacher_id && <p className="text-xs text-red-500 mt-1">{errors.teacher_id}</p>}
                                 </div>
                                 <div>
-                                    <label className="block text-sm font-medium text-slate-700 mb-1">Course</label>
-                                    <select value={form.course_id} onChange={e => setForm({ ...form, course_id: parseInt(e.target.value) || 0 })}
-                                        className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none">
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Course <span className="text-red-500">*</span></label>
+                                    <select value={form.course_id} onChange={e => { setForm({ ...form, course_id: parseInt(e.target.value) || 0 }); clearError('course_id'); }}
+                                        className={inputClass('course_id', 'w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-1 outline-none transition-all')}>
                                         <option value={0}>Select course...</option>
                                         {[1,2,3,4].map(l => {
                                             const levelCourses = courses.filter(c => {
@@ -600,6 +611,7 @@ export function TeacherCourseAssignments() {
                                             );
                                         })}
                                     </select>
+                                    {errors.course_id && <p className="text-xs text-red-500 mt-1">{errors.course_id}</p>}
                                 </div>
                             </>
                         )}
@@ -618,9 +630,10 @@ export function TeacherCourseAssignments() {
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">Room</label>
-                            <input type="text" value={form.room} onChange={e => setForm({ ...form, room: e.target.value })} placeholder="A"
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" />
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Room <span className="text-red-500">*</span></label>
+                            <input type="text" value={form.room} onChange={e => { setForm({ ...form, room: e.target.value }); clearError('room'); }} placeholder="A"
+                                className={inputClass('room', 'w-full px-3 py-2 border rounded-lg text-sm focus:ring-1 outline-none transition-all')} />
+                            {errors.room && <p className="text-xs text-red-500 mt-1">{errors.room}</p>}
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-slate-700 mb-1">Section</label>
@@ -655,9 +668,10 @@ export function TeacherCourseAssignments() {
                         </div>
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Capacity</label>
-                        <input type="number" min="1" value={form.capacity} onChange={e => setForm({ ...form, capacity: parseInt(e.target.value) || 0 })}
-                            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" />
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Capacity <span className="text-red-500">*</span></label>
+                        <input type="number" min="1" value={form.capacity} onChange={e => { setForm({ ...form, capacity: parseInt(e.target.value) || 0 }); clearError('capacity'); }}
+                            className={inputClass('capacity')} />
+                        {errors.capacity && <p className="text-xs text-red-500 mt-1">{errors.capacity}</p>}
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
                         <button onClick={() => setModalOpen(false)} className="px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50">Cancel</button>

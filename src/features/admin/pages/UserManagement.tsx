@@ -7,6 +7,7 @@ import adminService from '@/services/adminService';
 import type { User, Role } from '@/types/database';
 import { DataPagination } from '@/components/ui/DataPagination';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 interface UserForm {
     name: string;
@@ -32,6 +33,30 @@ export function UserManagement() {
     const [deleting, setDeleting] = useState<User | null>(null);
     const [roles, setRoles] = useState<Role[]>([]);
     const [form, setForm] = useState<UserForm>(emptyForm);
+
+    const { errors, validate, clearError, resetErrors, inputClass } = useFormValidation<UserForm>({
+        name: [
+            { type: 'required' },
+            { type: 'minLength', value: 2, message: 'Name must be at least 2 characters.' },
+        ],
+        email: [
+            { type: 'required' },
+            { type: 'email' },
+        ],
+        password: [
+            {
+                type: 'custom',
+                validate: (val) => {
+                    if (!editing && !val) return 'Password is required for new users.';
+                    if (val && val.length < 8) return 'Password must be at least 8 characters.';
+                    return null;
+                },
+            },
+        ],
+        role: [
+            { type: 'required', message: 'Please select a role.' },
+        ],
+    });
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
@@ -62,11 +87,12 @@ export function UserManagement() {
 
     const filtered = data.filter(u => [u.name, u.email].some(f => f.toLowerCase().includes(searchTerm.toLowerCase())));
 
-    const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); setModalOpen(true); };
+    const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); resetErrors(); setModalOpen(true); };
     const openEdit = (u: User) => {
         if (u.id === currentUser?.id) return;
         setEditing(u);
         setForm({ name: u.name, email: u.email, password: '', role: u.role || '' });
+        resetErrors();
         setModalOpen(true);
     };
     const openView = (u: User) => { setViewing(u); setViewOpen(true); };
@@ -77,6 +103,7 @@ export function UserManagement() {
     };
 
     const handleSave = async () => {
+        if (!validate(form)) return;
         try {
             setSaving(true);
             if (editing) {
@@ -218,16 +245,31 @@ export function UserManagement() {
 
             <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit User' : 'Add User'}>
                 <div className="space-y-4">
-                    <div><label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label><input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
-                    <div><label className="block text-sm font-medium text-slate-700 mb-1">Email</label><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
-                    <div><label className="block text-sm font-medium text-slate-700 mb-1">Password {editing && '(leave blank to keep current)'}</label><input type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
+                    <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Full Name <span className="text-red-500">*</span></label>
+                        <input type="text" value={form.name} onChange={e => { setForm({ ...form, name: e.target.value }); clearError('name'); }}
+                            className={inputClass('name')} placeholder="e.g. John Smith" />
+                        {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
+                    </div>
+                    <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Email <span className="text-red-500">*</span></label>
+                        <input type="email" value={form.email} onChange={e => { setForm({ ...form, email: e.target.value }); clearError('email'); }}
+                            className={inputClass('email')} placeholder="user@example.com" />
+                        {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
+                    </div>
+                    <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Password {editing ? '(leave blank to keep current)' : <span className="text-red-500">*</span>}</label>
+                        <input type="password" value={form.password} onChange={e => { setForm({ ...form, password: e.target.value }); clearError('password'); }}
+                            className={inputClass('password')} placeholder={editing ? 'Leave blank to keep unchanged' : 'Min. 8 characters'} />
+                        {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password}</p>}
+                    </div>
                     {(!editing || editing.role?.toLowerCase() !== 'student') ? (
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">Role</label>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Role <span className="text-red-500">*</span></label>
                             <select
                                 value={form.role}
-                                onChange={e => setForm({ ...form, role: e.target.value })}
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none bg-white capitalize"
+                                onChange={e => { setForm({ ...form, role: e.target.value }); clearError('role'); }}
+                                className={inputClass('role', 'w-full px-3 py-2 border rounded-lg text-sm focus:ring-1 outline-none transition-all bg-white capitalize')}
                             >
                                 <option value="">Select a role</option>
                                 {roles
@@ -237,6 +279,7 @@ export function UserManagement() {
                                     ))
                                 }
                             </select>
+                            {errors.role && <p className="text-xs text-red-500 mt-1">{errors.role}</p>}
                         </div>
                     ) : (
                         <div>

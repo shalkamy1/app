@@ -3,6 +3,7 @@ import { Search, Plus, Eye, Edit2, Trash2, MapPin, Monitor, Wifi } from 'lucide-
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DataPagination } from '@/components/ui/DataPagination';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 interface Room { id: string; name: string; building: string; floor: string; type: string; capacity: number; equipment: string[]; status: string; }
 
@@ -29,6 +30,16 @@ export function RoomManagement() {
     const [form, setForm] = useState<Room>(empty);
     const [equipInput, setEquipInput] = useState('');
 
+    const { errors, validate, clearError, resetErrors, inputClass } = useFormValidation<Room>({
+        name: [{ type: 'required', message: 'Room name is required' }],
+        building: [{ type: 'required', message: 'Building is required' }],
+        floor: [{ type: 'required', message: 'Floor is required' }],
+        capacity: [
+            { type: 'required' },
+            { type: 'min', value: 1, message: 'Capacity must be greater than 0' }
+        ]
+    });
+
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 8;
 
@@ -36,11 +47,16 @@ export function RoomManagement() {
 
     useEffect(() => { setCurrentPage(1); }, [searchTerm]);
 
-    const openAdd = () => { setEditing(null); setForm({ ...empty, id: `RM-${String(data.length + 1).padStart(3, '0')}` }); setEquipInput(''); setModalOpen(true); };
-    const openEdit = (r: Room) => { setEditing(r); setForm({ ...r }); setEquipInput(r.equipment.join(', ')); setModalOpen(true); };
+    const openAdd = () => { setEditing(null); setForm({ ...empty, id: `RM-${String(data.length + 1).padStart(3, '0')}` }); setEquipInput(''); resetErrors(); setModalOpen(true); };
+    const openEdit = (r: Room) => { setEditing(r); setForm({ ...r }); setEquipInput(r.equipment.join(', ')); resetErrors(); setModalOpen(true); };
     const openView = (r: Room) => { setViewing(r); setViewOpen(true); };
     const openDelete = (r: Room) => { setDeleting(r); setDeleteOpen(true); };
-    const handleSave = () => { const updated = { ...form, equipment: equipInput.split(',').map(e => e.trim()).filter(Boolean) }; if (editing) { setData(p => p.map(r => r.id === editing.id ? updated : r)); } else { setData(p => [...p, updated]); } setModalOpen(false); };
+    const handleSave = () => { 
+        if (!validate(form)) return;
+        const updated = { ...form, equipment: equipInput.split(',').map(e => e.trim()).filter(Boolean) }; 
+        if (editing) { setData(p => p.map(r => r.id === editing.id ? updated : r)); } else { setData(p => [...p, updated]); } 
+        setModalOpen(false); 
+    };
     const handleDelete = () => { if (deleting) setData(p => p.filter(r => r.id !== deleting.id)); setDeleteOpen(false); };
 
     return (
@@ -96,15 +112,31 @@ export function RoomManagement() {
             <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Room' : 'Add Room'}>
                 <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
-                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Room Name</label><input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Room Name <span className="text-red-500">*</span></label>
+                            <input type="text" value={form.name} onChange={e => { setForm({ ...form, name: e.target.value }); clearError('name'); }} className={inputClass('name', 'w-full px-3 py-2 border rounded-lg text-sm focus:ring-1 outline-none transition-all')} />
+                            {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
+                        </div>
                         <div><label className="block text-sm font-medium text-slate-700 mb-1">Type</label><select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none"><option>Classroom</option><option>Lecture Hall</option><option>Computer Lab</option><option>Lab</option><option>Seminar Room</option></select></div>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
-                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Building</label><input type="text" value={form.building} onChange={e => setForm({ ...form, building: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
-                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Floor</label><input type="text" value={form.floor} onChange={e => setForm({ ...form, floor: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Building <span className="text-red-500">*</span></label>
+                            <input type="text" value={form.building} onChange={e => { setForm({ ...form, building: e.target.value }); clearError('building'); }} className={inputClass('building', 'w-full px-3 py-2 border rounded-lg text-sm focus:ring-1 outline-none transition-all')} />
+                            {errors.building && <p className="text-xs text-red-500 mt-1">{errors.building}</p>}
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Floor <span className="text-red-500">*</span></label>
+                            <input type="text" value={form.floor} onChange={e => { setForm({ ...form, floor: e.target.value }); clearError('floor'); }} className={inputClass('floor', 'w-full px-3 py-2 border rounded-lg text-sm focus:ring-1 outline-none transition-all')} />
+                            {errors.floor && <p className="text-xs text-red-500 mt-1">{errors.floor}</p>}
+                        </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
-                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Capacity</label><input type="number" value={form.capacity} onChange={e => setForm({ ...form, capacity: parseInt(e.target.value) || 0 })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Capacity <span className="text-red-500">*</span></label>
+                            <input type="number" value={form.capacity} onChange={e => { setForm({ ...form, capacity: parseInt(e.target.value) || 0 }); clearError('capacity'); }} className={inputClass('capacity')} />
+                            {errors.capacity && <p className="text-xs text-red-500 mt-1">{errors.capacity}</p>}
+                        </div>
                         <div><label className="block text-sm font-medium text-slate-700 mb-1">Status</label><select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none"><option>Available</option><option>Occupied</option><option>Maintenance</option></select></div>
                     </div>
                     <div><label className="block text-sm font-medium text-slate-700 mb-1">Equipment (comma-separated)</label><input type="text" value={equipInput} onChange={e => setEquipInput(e.target.value)} placeholder="Projector, Whiteboard, Mic" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>

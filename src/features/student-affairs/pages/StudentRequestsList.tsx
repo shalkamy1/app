@@ -7,6 +7,7 @@ import studentService from '@/services/studentService';
 import userService from '@/services/userService';
 import type { StudentRequest, Student, User } from '@/types/database';
 import { DataPagination } from '@/components/ui/DataPagination';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 interface RequestForm {
     student_id: number;
@@ -37,6 +38,15 @@ export function StudentRequestsList() {
     const [viewing, setViewing] = useState<StudentRequest | null>(null);
     const [deleting, setDeleting] = useState<StudentRequest | null>(null);
     const [form, setForm] = useState<RequestForm>(emptyForm);
+
+    const { errors, validate, clearError, resetErrors, inputClass } = useFormValidation<RequestForm>({
+        student_id: [{ type: 'required', message: 'Please select a student' }, { type: 'min', value: 1, message: 'Please select a student' }],
+        request_type: [{ type: 'required', message: 'Please select a request type' }],
+        details: [
+            { type: 'required', message: 'Details are required' },
+            { type: 'minLength', value: 10, message: 'Details must be at least 10 characters' }
+        ]
+    });
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
@@ -86,12 +96,13 @@ export function StudentRequestsList() {
         return matchesSearch && matchesStatus && matchesType;
     });
 
-    const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); setModalOpen(true); };
-    const openEdit = (r: StudentRequest) => { setEditing(r); setForm({ student_id: r.student_id, request_type: r.request_type, details: r.details || '', status: r.status, comment: r.comment || '' }); setModalOpen(true); };
+    const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); resetErrors(); setModalOpen(true); };
+    const openEdit = (r: StudentRequest) => { setEditing(r); setForm({ student_id: r.student_id, request_type: r.request_type, details: r.details || '', status: r.status, comment: r.comment || '' }); resetErrors(); setModalOpen(true); };
     const openView = (r: StudentRequest) => { setViewing(r); setViewOpen(true); };
     const openDelete = (r: StudentRequest) => { setDeleting(r); setDeleteOpen(true); };
 
     const handleSave = async () => {
+        if (!validate(form)) return;
         try {
             setSaving(true);
             if (editing) {
@@ -295,21 +306,23 @@ export function StudentRequestsList() {
                 <div className="space-y-4">
                     {!editing && (
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">Student</label>
-                            <select value={form.student_id} onChange={e => setForm({ ...form, student_id: Number(e.target.value) })}
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-teal-500 outline-none">
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Student <span className="text-red-500">*</span></label>
+                            <select value={form.student_id} onChange={e => { setForm({ ...form, student_id: Number(e.target.value) }); clearError('student_id'); }}
+                                className={inputClass('student_id', 'w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-1 outline-none transition-all')}>
                                 <option value={0}>Select student...</option>
                                 {students.map(s => <option key={s.id} value={s.id}>{getStudentName(s.id)} (Code: {s.code || 'N/A'})</option>)}
                             </select>
+                            {errors.student_id && <p className="text-xs text-red-500 mt-1">{errors.student_id}</p>}
                         </div>
                     )}
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">Request Type</label>
-                            <select value={form.request_type} onChange={e => setForm({ ...form, request_type: e.target.value })}
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-teal-500 outline-none">
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Request Type <span className="text-red-500">*</span></label>
+                            <select value={form.request_type} onChange={e => { setForm({ ...form, request_type: e.target.value }); clearError('request_type'); }}
+                                className={inputClass('request_type', 'w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-1 outline-none transition-all')}>
                                 {REQUEST_TYPES.map(t => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}
                             </select>
+                            {errors.request_type && <p className="text-xs text-red-500 mt-1">{errors.request_type}</p>}
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
@@ -321,9 +334,10 @@ export function StudentRequestsList() {
                         </div>
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Details</label>
-                        <textarea value={form.details} onChange={e => setForm({ ...form, details: e.target.value })} placeholder="Describe the request..." rows={3}
-                            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-teal-500 outline-none resize-none" />
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Details <span className="text-red-500">*</span></label>
+                        <textarea value={form.details} onChange={e => { setForm({ ...form, details: e.target.value }); clearError('details'); }} placeholder="Describe the request..." rows={3}
+                            className={inputClass('details', 'w-full px-3 py-2 border rounded-lg text-sm focus:ring-1 outline-none resize-none transition-all')} />
+                        {errors.details && <p className="text-xs text-red-500 mt-1">{errors.details}</p>}
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-slate-700 mb-1">Comment</label>

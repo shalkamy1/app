@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Search, Plus, Filter, Download, Eye, Edit2, Trash2, Clock, Loader2, AlertCircle, X } from 'lucide-react';
+import { Search, Plus, Eye, Edit2, Trash2, Clock, Loader2, AlertCircle, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import courseService from '@/services/courseService';
 import programService from '@/services/programService';
 import type { Course, Program } from '@/types/database';
 import { DataPagination } from '@/components/ui/DataPagination';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 interface ProgramEntry {
     program_id: number;
@@ -38,6 +39,35 @@ export function CourseCatalog() {
     const [deleting, setDeleting] = useState<Course | null>(null);
     const [form, setForm] = useState<CourseForm>(emptyForm);
 
+    const { errors, validate, clearError, resetErrors, inputClass } = useFormValidation<CourseForm>({
+        code: [
+            { type: 'required', message: 'Course code is required.' },
+            { type: 'pattern', value: /^[A-Z0-9]+$/, message: 'Code must be uppercase letters and numbers only.' }
+        ],
+        title: [
+            { type: 'required', message: 'Course title is required.' },
+            { type: 'minLength', value: 3, message: 'Title must be at least 3 characters.' }
+        ],
+        credit_hours: [
+            { type: 'required' },
+            { type: 'min', value: 1, message: 'Must be at least 1 credit hour.' },
+            { type: 'max', value: 6, message: 'Maximum 6 credit hours.' }
+        ],
+        programs: [
+            {
+                type: 'custom',
+                validate: (progs: ProgramEntry[]) => {
+                    if (!progs || progs.length === 0) return 'At least one program is required.';
+                    for (const p of progs) {
+                        if (p.program_id === 0) return 'Please select a program for all entries.';
+                        if (p.level < 1 || p.level > 6) return 'Invalid level assigned to program.';
+                    }
+                    return null;
+                }
+            }
+        ]
+    });
+
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
 
@@ -67,19 +97,39 @@ export function CourseCatalog() {
 
     const filtered = data.filter(c => [c.code, c.title].some(f => f.toLowerCase().includes(searchTerm.toLowerCase())));
 
-    const openAdd = () => { setEditing(null); setForm({ ...emptyForm, programs: [{ program_id: 0, level: 1 }] }); setModalOpen(true); };
+    const addProgram = () => {
+        setForm(prev => ({ ...prev, programs: [...prev.programs, { program_id: 0, level: 1 }] }));
+        clearError('programs');
+    };
+    const removeProgram = (index: number) => {
+        setForm(prev => {
+            if (prev.programs.length <= 1) return prev;
+            return { ...prev, programs: prev.programs.filter((_, i) => i !== index) };
+        });
+        clearError('programs');
+    };
+    const updateProgram = (index: number, field: keyof ProgramEntry, value: number) => {
+        setForm(prev => ({
+            ...prev, programs: prev.programs.map((p, i) => i === index ? { ...p, [field]: value } : p)
+        }));
+        clearError('programs');
+    };
+
+    const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); resetErrors(); setModalOpen(true); };
     const openEdit = (c: Course) => {
         setEditing(c);
-        const progs = c.programs && c.programs.length > 0
-            ? c.programs.map((p: any) => ({ program_id: p.program_id || 0, level: p.level }))
+        const mappedPrograms = c.programs && c.programs.length > 0
+            ? c.programs.map((p: any) => ({ program_id: p.program_id, level: p.level }))
             : [{ program_id: 0, level: 1 }];
-        setForm({ code: c.code, title: c.title, credit_hours: c.credit_hours, description: c.description || '', has_lab: !!c.has_lab, programs: progs });
+        setForm({ code: c.code, title: c.title, credit_hours: c.credit_hours, description: c.description || '', has_lab: c.has_lab, programs: mappedPrograms });
+        resetErrors();
         setModalOpen(true);
     };
     const openView = (c: Course) => { setViewing(c); setViewOpen(true); };
     const openDelete = (c: Course) => { setDeleting(c); setDeleteOpen(true); };
 
     const handleSave = async () => {
+        if (!validate(form)) return;
         try {
             setSaving(true);
             const payload = {
@@ -128,22 +178,6 @@ export function CourseCatalog() {
         return levels.map(l => `Lvl ${l}`).join(', ');
     };
 
-    // Form program management
-    const addProgram = () => {
-        setForm({ ...form, programs: [...form.programs, { program_id: 0, level: 1 }] });
-    };
-
-    const removeProgram = (index: number) => {
-        if (form.programs.length <= 1) return;
-        setForm({ ...form, programs: form.programs.filter((_, i) => i !== index) });
-    };
-
-    const updateProgram = (index: number, field: keyof ProgramEntry, value: string | number) => {
-        const updated = [...form.programs];
-        updated[index] = { ...updated[index], [field]: value };
-        setForm({ ...form, programs: updated });
-    };
-
 
     if (loading) {
         return (
@@ -179,8 +213,7 @@ export function CourseCatalog() {
                         className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none" />
                 </div>
                 <div className="flex items-center gap-3 w-full sm:w-auto">
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 shadow-sm w-full sm:w-auto"><Filter size={16} /> Filters</button>
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 shadow-sm w-full sm:w-auto"><Download size={16} /> Export</button>
+                    
                 </div>
             </div>
 
@@ -253,8 +286,16 @@ export function CourseCatalog() {
             <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Course' : 'Create New Course'}>
                 <div className="space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div className="col-span-1"><label className="block text-sm font-medium text-slate-700 mb-1">Course Code</label><input type="text" value={form.code} disabled={!!editing} onChange={e => setForm({ ...form, code: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none disabled:bg-slate-50" /></div>
-                        <div className="col-span-1"><label className="block text-sm font-medium text-slate-700 mb-1">Credit Hours</label><input type="number" min={1} max={6} value={form.credit_hours} onChange={e => setForm({ ...form, credit_hours: parseInt(e.target.value) || 0 })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
+                        <div className="col-span-1">
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Course Code <span className="text-red-500">*</span></label>
+                            <input type="text" value={form.code} disabled={!!editing} onChange={e => { setForm({ ...form, code: e.target.value }); clearError('code'); }} className={inputClass('code', 'w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-1 outline-none transition-all disabled:bg-slate-50')} />
+                            {errors.code && <p className="text-xs text-red-500 mt-1">{errors.code}</p>}
+                        </div>
+                        <div className="col-span-1">
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Credit Hours <span className="text-red-500">*</span></label>
+                            <input type="number" min={1} max={6} value={form.credit_hours} onChange={e => { setForm({ ...form, credit_hours: parseInt(e.target.value) || 0 }); clearError('credit_hours'); }} className={inputClass('credit_hours')} />
+                            {errors.credit_hours && <p className="text-xs text-red-500 mt-1">{errors.credit_hours}</p>}
+                        </div>
                         <div className="col-span-1 flex items-end pb-2">
                             <label className="flex items-center gap-2 cursor-pointer">
                                 <input type="checkbox" checked={form.has_lab} onChange={e => setForm({ ...form, has_lab: e.target.checked })} className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer" />
@@ -262,7 +303,11 @@ export function CourseCatalog() {
                             </label>
                         </div>
                     </div>
-                    <div><label className="block text-sm font-medium text-slate-700 mb-1">Course Title</label><input type="text" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
+                    <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Course Title <span className="text-red-500">*</span></label>
+                        <input type="text" value={form.title} onChange={e => { setForm({ ...form, title: e.target.value }); clearError('title'); }} className={inputClass('title')} />
+                        {errors.title && <p className="text-xs text-red-500 mt-1">{errors.title}</p>}
+                    </div>
                     <div><label className="block text-sm font-medium text-slate-700 mb-1">Description</label><textarea value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} rows={3} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none resize-none" placeholder="Optional course description..." /></div>
                     
                     {/* Programs Section */}
@@ -298,6 +343,7 @@ export function CourseCatalog() {
                                 </div>
                             ))}
                         </div>
+                        {errors.programs && <p className="text-xs text-red-500 mt-2">{errors.programs}</p>}
                     </div>
 
                     <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">

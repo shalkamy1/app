@@ -3,6 +3,7 @@ import { Search, Filter, Download, Plus, Eye, Edit2, Trash2, Mail, Phone } from 
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DataPagination } from '@/components/ui/DataPagination';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 interface Instructor { id: string; name: string; email: string; phone: string; department: string; courses: number; status: string; employment_type: string; }
 
@@ -29,16 +30,24 @@ export function InstructorsList() {
     const [deleting, setDeleting] = useState<Instructor | null>(null);
     const [form, setForm] = useState<Instructor>(empty);
 
+    const { errors, validate, clearError, resetErrors, inputClass } = useFormValidation<Instructor>({
+        name: [{ type: 'required', message: 'Name is required' }],
+        email: [{ type: 'required', message: 'Email is required' }, { type: 'email', message: 'Valid email is required' }],
+        phone: [{ type: 'required', message: 'Phone is required' }],
+        department: [{ type: 'required', message: 'Department is required' }],
+        employment_type: [{ type: 'required', message: 'Employment type is required' }]
+    });
+
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 8;
 
     const filtered = data.filter(i => [i.name, i.id, i.email, i.department, i.employment_type].some(f => f.toLowerCase().includes(searchTerm.toLowerCase())));
 
-    const openAdd = () => { setEditing(null); setForm({ ...empty, id: `INS${String(data.length + 1).padStart(3, '0')}` }); setModalOpen(true); };
-    const openEdit = (i: Instructor) => { setEditing(i); setForm({ ...i }); setModalOpen(true); };
+    const openAdd = () => { setEditing(null); setForm({ ...empty, id: `INS${String(data.length + 1).padStart(3, '0')}` }); resetErrors(); setModalOpen(true); };
+    const openEdit = (i: Instructor) => { setEditing(i); setForm({ ...i }); resetErrors(); setModalOpen(true); };
     const openView = (i: Instructor) => { setViewing(i); setViewOpen(true); };
     const openDelete = (i: Instructor) => { setDeleting(i); setDeleteOpen(true); };
-    const handleSave = () => { if (editing) { setData(p => p.map(i => i.id === editing.id ? form : i)); } else { setData(p => [...p, form]); } setModalOpen(false); };
+    const handleSave = () => { if (!validate(form)) return; if (editing) { setData(p => p.map(i => i.id === editing.id ? form : i)); } else { setData(p => [...p, form]); } setModalOpen(false); };
     const handleDelete = () => { if (deleting) setData(p => p.filter(i => i.id !== deleting.id)); setDeleteOpen(false); };
 
     return (
@@ -124,15 +133,35 @@ export function InstructorsList() {
                 <div className="space-y-4">
                     <div className="grid grid-cols-2 gap-4">
                         <div><label className="block text-sm font-medium text-slate-700 mb-1">ID</label><input type="text" value={form.id} disabled={!!editing} onChange={e => setForm({ ...form, id: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none disabled:bg-slate-50" /></div>
-                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Employment Type</label><select value={form.employment_type} onChange={e => setForm({ ...form, employment_type: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none"><option value="">Select...</option><option value="professor">Professor</option><option value="teaching assistant">Teaching Assistant</option></select></div>
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Employment Type <span className="text-red-500">*</span></label>
+                            <select value={form.employment_type} onChange={e => { setForm({ ...form, employment_type: e.target.value }); clearError('employment_type'); }} className={inputClass('employment_type', 'w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-1 outline-none transition-all')}><option value="">Select...</option><option value="professor">Professor</option><option value="teaching assistant">Teaching Assistant</option></select>
+                            {errors.employment_type && <p className="text-xs text-red-500 mt-1">{errors.employment_type}</p>}
+                        </div>
                     </div>
-                    <div><label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label><input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none" /></div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Email</label><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
-                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Phone</label><input type="text" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
+                    <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Full Name <span className="text-red-500">*</span></label>
+                        <input type="text" value={form.name} onChange={e => { setForm({ ...form, name: e.target.value }); clearError('name'); }} className={inputClass('name', 'w-full px-3 py-2 border rounded-lg text-sm focus:ring-1 outline-none transition-all')} />
+                        {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
                     </div>
                     <div className="grid grid-cols-2 gap-4">
-                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Department</label><select value={form.department} onChange={e => setForm({ ...form, department: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none"><option value="">Select...</option><option>Computer Science</option><option>Mathematics</option><option>Physics</option><option>Biology</option><option>Chemistry</option><option>Engineering</option></select></div>
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Email <span className="text-red-500">*</span></label>
+                            <input type="email" value={form.email} onChange={e => { setForm({ ...form, email: e.target.value }); clearError('email'); }} className={inputClass('email', 'w-full px-3 py-2 border rounded-lg text-sm focus:ring-1 outline-none transition-all')} />
+                            {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
+                        </div>
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Phone <span className="text-red-500">*</span></label>
+                            <input type="text" value={form.phone} onChange={e => { setForm({ ...form, phone: e.target.value }); clearError('phone'); }} className={inputClass('phone', 'w-full px-3 py-2 border rounded-lg text-sm focus:ring-1 outline-none transition-all')} />
+                            {errors.phone && <p className="text-xs text-red-500 mt-1">{errors.phone}</p>}
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Department <span className="text-red-500">*</span></label>
+                            <select value={form.department} onChange={e => { setForm({ ...form, department: e.target.value }); clearError('department'); }} className={inputClass('department', 'w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-1 outline-none transition-all')}><option value="">Select...</option><option>Computer Science</option><option>Mathematics</option><option>Physics</option><option>Biology</option><option>Chemistry</option><option>Engineering</option></select>
+                            {errors.department && <p className="text-xs text-red-500 mt-1">{errors.department}</p>}
+                        </div>
                         <div><label className="block text-sm font-medium text-slate-700 mb-1">Status</label><select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none"><option>Active</option><option>On Leave</option><option>Sabbatical</option></select></div>
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">

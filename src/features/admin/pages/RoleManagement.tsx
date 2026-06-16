@@ -5,6 +5,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import adminService from '@/services/adminService';
 import type { Role, Permission } from '@/types/database';
 import { DataPagination } from '@/components/ui/DataPagination';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 interface RoleForm {
     name: string;
@@ -33,6 +34,14 @@ export function RoleManagement() {
     const [deleting, setDeleting] = useState<Role | null>(null);
 
     const [form, setForm] = useState<RoleForm>(emptyForm);
+
+    const { errors, validate, clearError, resetErrors, inputClass } = useFormValidation<RoleForm>({
+        name: [
+            { type: 'required', message: 'Role name is required.' },
+            { type: 'minLength', value: 2, message: 'Role name must be at least 2 characters.' },
+            { type: 'pattern', value: /^\S+$/, message: 'Role name must not contain spaces.' },
+        ],
+    });
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 6;
@@ -68,6 +77,7 @@ export function RoleManagement() {
     const openAdd = () => {
         setEditing(null);
         setForm({ ...emptyForm });
+        resetErrors();
         setModalOpen(true);
     };
 
@@ -81,6 +91,7 @@ export function RoleManagement() {
             description: '', // Description is not in standard Spatie, we can just leave it empty
             permissions: currentPerms
         });
+        resetErrors();
         setModalOpen(true);
     };
 
@@ -88,6 +99,7 @@ export function RoleManagement() {
     const openDelete = (r: Role) => { setDeleting(r); setDeleteOpen(true); };
 
     const handleSave = async () => {
+        if (!validate(form)) return;
         try {
             setSaving(true);
             let savedRole: Role;
@@ -228,9 +240,10 @@ export function RoleManagement() {
             <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Role' : 'Create Role'} size="lg">
                 <div className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Role Name</label>
-                        <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" />
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Role Name <span className="text-red-500">*</span></label>
+                        <input type="text" value={form.name} onChange={e => { setForm({ ...form, name: e.target.value }); clearError('name'); }}
+                            className={inputClass('name')} placeholder="e.g. department_head" />
+                        {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
                     </div>
                     <div>
                         <label className="block text-sm font-medium text-slate-700 mb-2">Permissions</label>

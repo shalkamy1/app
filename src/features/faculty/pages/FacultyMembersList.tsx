@@ -7,6 +7,7 @@ import facultyService from '@/services/facultyService';
 import userService from '@/services/userService';
 import type { FacultyMember as FacultyMemberType, User } from '@/types/database';
 import { DataPagination } from '@/components/ui/DataPagination';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 interface FacultyForm {
     user_id: number;
@@ -39,6 +40,12 @@ export function FacultyMembersList() {
     const [editing, setEditing] = useState<FacultyMemberType | null>(null);
     const [deleting, setDeleting] = useState<FacultyMemberType | null>(null);
     const [form, setForm] = useState<FacultyForm>(emptyForm);
+
+    const { errors, validate, clearError, resetErrors, inputClass } = useFormValidation<FacultyForm>({
+        user_id: [{ type: 'required', message: 'Please select a user.' }, { type: 'min', value: 1, message: 'Please select a user.' }],
+        department: [{ type: 'required', message: 'Please select a department.' }],
+        employment_type: [{ type: 'required', message: 'Please select employment type.' }],
+    });
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
@@ -86,11 +93,12 @@ export function FacultyMembersList() {
         depts: [...new Set(data.map(f => f.department))].length,
     };
 
-    const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); setModalOpen(true); };
-    const openEdit = (f: FacultyMemberType) => { setEditing(f); setForm({ user_id: f.user_id, department: f.department, employment_type: f.employment_type as string }); setModalOpen(true); };
+    const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); resetErrors(); setModalOpen(true); };
+    const openEdit = (f: FacultyMemberType) => { setEditing(f); setForm({ user_id: f.user_id, department: f.department, employment_type: f.employment_type as string }); resetErrors(); setModalOpen(true); };
     const openDelete = (f: FacultyMemberType) => { setDeleting(f); setDeleteOpen(true); };
 
     const handleSave = async () => {
+        if (!validate(form)) return;
         try {
             setSaving(true);
             if (editing) {
@@ -280,25 +288,29 @@ export function FacultyMembersList() {
                 <div className="space-y-4">
                     {!editing && (
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">User</label>
-                            <select value={form.user_id} onChange={e => setForm({ ...form, user_id: Number(e.target.value) })}
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none">
+                            <label className="block text-sm font-medium text-slate-700 mb-1">User <span className="text-red-500">*</span></label>
+                            <select value={form.user_id} onChange={e => { setForm({ ...form, user_id: Number(e.target.value) }); clearError('user_id'); }}
+                                className={inputClass('user_id', 'w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-1 outline-none transition-all')}>
                                 <option value={0}>Select user...</option>
                                 {users.map(u => <option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}
                             </select>
+                            {errors.user_id && <p className="text-xs text-red-500 mt-1">{errors.user_id}</p>}
                         </div>
                     )}
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">Department</label>
-                            <select value={form.department} onChange={e => setForm({ ...form, department: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none">
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Department <span className="text-red-500">*</span></label>
+                            <select value={form.department} onChange={e => { setForm({ ...form, department: e.target.value }); clearError('department'); }}
+                                className={inputClass('department', 'w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-1 outline-none transition-all')}>
                                 <option value="">Select department...</option>
                                 {DEPARTMENTS.map(d => <option key={d}>{d}</option>)}
                             </select>
+                            {errors.department && <p className="text-xs text-red-500 mt-1">{errors.department}</p>}
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">Employment Type</label>
-                            <select value={form.employment_type} onChange={e => setForm({ ...form, employment_type: e.target.value as 'professor' | 'teacher_assistant' })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none">
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Employment Type <span className="text-red-500">*</span></label>
+                            <select value={form.employment_type} onChange={e => setForm({ ...form, employment_type: e.target.value as 'professor' | 'teacher_assistant' })}
+                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none">
                                 <option value="professor">Professor</option>
                                 <option value="teacher_assistant">Teaching Assistant</option>
                             </select>

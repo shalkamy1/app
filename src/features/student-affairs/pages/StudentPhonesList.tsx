@@ -7,6 +7,7 @@ import studentService from '@/services/studentService';
 import userService from '@/services/userService';
 import type { StudentPhone, Student, User } from '@/types/database';
 import { DataPagination } from '@/components/ui/DataPagination';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 interface PhoneForm {
     student_id: number;
@@ -30,6 +31,15 @@ export function StudentPhonesList() {
     const [viewing, setViewing] = useState<StudentPhone | null>(null);
     const [deleting, setDeleting] = useState<StudentPhone | null>(null);
     const [form, setForm] = useState<PhoneForm>(emptyForm);
+
+    const { errors, validate, clearError, resetErrors, inputClass } = useFormValidation<PhoneForm>({
+        student_id: [{ type: 'required', message: 'Please select a student.' }, { type: 'min', value: 1, message: 'Please select a student.' }],
+        phone: [
+            { type: 'required', message: 'Phone number is required.' },
+            { type: 'minLength', value: 10, message: 'Phone number must be at least 10 characters.' },
+            { type: 'pattern', value: /^[0-9+\-\s()]+$/, message: 'Please enter a valid phone number format.' },
+        ],
+    });
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
@@ -77,12 +87,13 @@ export function StudentPhonesList() {
         return getStudentName(p.student_id).toLowerCase().includes(term) || getStudentCode(p.student_id)?.toString().toLowerCase().includes(term) || p.phone.includes(term) || String(p.id).includes(term);
     });
 
-    const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); setModalOpen(true); };
-    const openEdit = (p: StudentPhone) => { setEditing(p); setForm({ student_id: p.student_id, phone: p.phone }); setModalOpen(true); };
+    const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); resetErrors(); setModalOpen(true); };
+    const openEdit = (p: StudentPhone) => { setEditing(p); setForm({ student_id: p.student_id, phone: p.phone }); resetErrors(); setModalOpen(true); };
     const openView = (p: StudentPhone) => { setViewing(p); setViewOpen(true); };
     const openDelete = (p: StudentPhone) => { setDeleting(p); setDeleteOpen(true); };
 
     const handleSave = async () => {
+        if (!validate(form)) return;
         try {
             setSaving(true);
             if (editing) {
@@ -198,18 +209,20 @@ export function StudentPhonesList() {
                 <div className="space-y-4">
                     {!editing && (
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">Student</label>
-                            <select value={form.student_id} onChange={e => setForm({ ...form, student_id: Number(e.target.value) })}
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 outline-none">
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Student <span className="text-red-500">*</span></label>
+                            <select value={form.student_id} onChange={e => { setForm({ ...form, student_id: Number(e.target.value) }); clearError('student_id'); }}
+                                className={inputClass('student_id', 'w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-1 outline-none transition-all')}>
                                 <option value={0}>Select student...</option>
                                 {students.map(s => <option key={s.id} value={s.id}>{getStudentName(s.id)} (Code: {s.code || 'N/A'})</option>)}
                             </select>
+                            {errors.student_id && <p className="text-xs text-red-500 mt-1">{errors.student_id}</p>}
                         </div>
                     )}
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Phone Number</label>
-                        <input type="text" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} placeholder="+20 XXX XXX XXXX"
-                            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" />
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Phone Number <span className="text-red-500">*</span></label>
+                        <input type="text" value={form.phone} onChange={e => { setForm({ ...form, phone: e.target.value }); clearError('phone'); }} placeholder="+20 XXX XXX XXXX"
+                            className={inputClass('phone')} />
+                        {errors.phone && <p className="text-xs text-red-500 mt-1">{errors.phone}</p>}
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
                         <button onClick={() => setModalOpen(false)} className="px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50">Cancel</button>

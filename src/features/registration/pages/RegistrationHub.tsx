@@ -8,6 +8,7 @@ import studentCourseService from '@/services/studentCourseService';
 import studentService from '@/services/studentService';
 import teacherCourseService from '@/services/teacherCourseService';
 import type { Semester, StudentCourse, Student, TeacherCourse } from '@/types/database';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 const emptyForm = {
     student_id: 0,
@@ -38,6 +39,12 @@ export function RegistrationHub() {
     const [deleting, setDeleting] = useState<StudentCourse | null>(null);
     
     const [form, setForm] = useState(emptyForm);
+
+    const { errors, validate, clearError, resetErrors, inputClass } = useFormValidation({
+        student_id: [{ type: 'required', message: 'Please select a student' }, { type: 'min', value: 1, message: 'Please select a student' }],
+        teacher_course_id: [{ type: 'required', message: 'Please select a course section' }, { type: 'min', value: 1, message: 'Please select a course section' }],
+        status: [{ type: 'required', message: 'Status is required' }]
+    });
 
     const fetchData = async () => {
         try {
@@ -91,7 +98,7 @@ export function RegistrationHub() {
     const totalPages = Math.ceil(totalItems / itemsPerPage);
     const paginatedData = filtered.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
-    const openAdd = () => { setEditing(null); setForm(emptyForm); setModalOpen(true); };
+    const openAdd = () => { setEditing(null); setForm(emptyForm); resetErrors(); setModalOpen(true); };
     const openEdit = (r: StudentCourse) => { 
         setEditing(r); 
         setForm({
@@ -100,12 +107,14 @@ export function RegistrationHub() {
             status: r.status,
             registered_at: r.registered_at ? r.registered_at.split('T')[0] : new Date().toISOString().split('T')[0]
         }); 
+        resetErrors();
         setModalOpen(true); 
     };
     const openView = (r: StudentCourse) => { setViewing(r); setViewOpen(true); };
     const openDelete = (r: StudentCourse) => { setDeleting(r); setDeleteOpen(true); };
 
     const handleSave = async () => {
+        if (!validate(form)) return;
         try {
             setSaving(true);
             if (editing) {
@@ -346,31 +355,34 @@ export function RegistrationHub() {
                 <div className="p-1 space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div className="space-y-2">
-                            <label className="text-xs font-black uppercase text-slate-500 tracking-wider">Target Student</label>
-                            <select value={form.student_id} onChange={e => setForm({ ...form, student_id: Number(e.target.value) })} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all disabled:opacity-60 disabled:cursor-not-allowed" disabled={!!editing}>
+                            <label className="text-xs font-black uppercase text-slate-500 tracking-wider">Target Student <span className="text-red-500">*</span></label>
+                            <select value={form.student_id} onChange={e => { setForm({ ...form, student_id: Number(e.target.value) }); clearError('student_id'); }} className={inputClass('student_id', 'w-full px-4 py-3 bg-slate-50 border rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all disabled:opacity-60 disabled:cursor-not-allowed')} disabled={!!editing}>
                                 <option value={0}>Select a student...</option>
                                 {students.map(s => <option key={s.id} value={s.id}>{s.user?.name || `Student #${s.id}`}</option>)}
                             </select>
+                            {errors.student_id && <p className="text-xs text-red-500">{errors.student_id}</p>}
                         </div>
                         <div className="space-y-2">
-                            <label className="text-xs font-black uppercase text-slate-500 tracking-wider">Course Section</label>
-                            <select value={form.teacher_course_id} onChange={e => setForm({ ...form, teacher_course_id: Number(e.target.value) })} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all disabled:opacity-60 disabled:cursor-not-allowed" disabled={!!editing}>
+                            <label className="text-xs font-black uppercase text-slate-500 tracking-wider">Course Section <span className="text-red-500">*</span></label>
+                            <select value={form.teacher_course_id} onChange={e => { setForm({ ...form, teacher_course_id: Number(e.target.value) }); clearError('teacher_course_id'); }} className={inputClass('teacher_course_id', 'w-full px-4 py-3 bg-slate-50 border rounded-xl text-sm font-medium text-slate-800 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all disabled:opacity-60 disabled:cursor-not-allowed')} disabled={!!editing}>
                                 <option value={0}>Select a section...</option>
                                 {sections
                                     .filter(s => s.teacher?.employment_type === 'professor')
                                     .map(s => <option key={s.id} value={s.id}>{s.course?.code} - {s.teacher?.user?.name}</option>)}
                             </select>
+                            {errors.teacher_course_id && <p className="text-xs text-red-500">{errors.teacher_course_id}</p>}
                         </div>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         <div className="space-y-2">
-                            <label className="text-xs font-black uppercase text-slate-500 tracking-wider">Enrollment Status</label>
-                            <select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })} className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 focus:bg-white focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all">
+                            <label className="text-xs font-black uppercase text-slate-500 tracking-wider">Enrollment Status <span className="text-red-500">*</span></label>
+                            <select value={form.status} onChange={e => { setForm({ ...form, status: e.target.value }); clearError('status'); }} className={inputClass('status', 'w-full px-4 py-3 bg-slate-50 border rounded-xl text-sm font-bold text-slate-800 focus:bg-white focus:ring-4 focus:ring-indigo-500/10 outline-none transition-all')}>
                                 <option value="enrolled">Enrolled - Active</option>
                                 <option value="completed">Completed - Passed</option>
                                 <option value="dropped">Dropped - Withdrawn</option>
                                 <option value="failed">Failed - Requires Retake</option>
                             </select>
+                            {errors.status && <p className="text-xs text-red-500">{errors.status}</p>}
                         </div>
                         <div className="space-y-2">
                             <label className="text-xs font-black uppercase text-slate-500 tracking-wider">Registration Date</label>

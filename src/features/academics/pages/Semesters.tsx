@@ -5,6 +5,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { toast } from 'sonner';
 import semesterService from '@/services/semesterService';
 import type { Semester } from '@/types/database';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 const emptyForm: Partial<Semester> = {
     name: '',
@@ -47,6 +48,41 @@ export function Semesters() {
     const [form, setForm] = useState<Partial<Semester>>(emptyForm);
     const [saving, setSaving] = useState(false);
 
+    const { errors, validate, clearError, resetErrors, inputClass } = useFormValidation<Partial<Semester>>({
+        name: [
+            { type: 'required', message: 'Name is required.' },
+            { type: 'minLength', value: 3, message: 'Name must be at least 3 characters.' }
+        ],
+        academic_year: [
+            { type: 'required', message: 'Academic year is required.' },
+            { type: 'pattern', value: /^\d{4}-\d{4}$/, message: 'Must be in format YYYY-YYYY.' }
+        ],
+        start_date: [{ type: 'required', message: 'Start date is required.' }],
+        end_date: [
+            { type: 'required', message: 'End date is required.' },
+            {
+                type: 'custom',
+                validate: (val, formData) => {
+                    if (formData.start_date && val && new Date(val) <= new Date(formData.start_date)) {
+                        return 'End date must be after start date.';
+                    }
+                    return null;
+                }
+            }
+        ],
+        registration_end_date: [
+            {
+                type: 'custom',
+                validate: (val, formData) => {
+                    if (formData.registration_start_date && val && new Date(val) <= new Date(formData.registration_start_date)) {
+                        return 'Registration end date must be after start date.';
+                    }
+                    return null;
+                }
+            }
+        ]
+    });
+
     useEffect(() => {
         loadSemesters();
     }, []);
@@ -71,24 +107,21 @@ export function Semesters() {
 
     const openAdd = () => {
         setEditing(null);
-        setForm({ ...emptyForm });
+        setForm(emptyForm);
+        resetErrors();
         setModalOpen(true);
     };
 
-    const formatDateForInput = formatDateString;
-
-    const openEdit = (semester: Semester) => {
+    const openEditModal = (semester: Semester) => {
         setEditing(semester);
         setForm({
-            name: semester.name,
-            type: semester.type ? (semester.type.toLowerCase() as any) : 'fall',
-            academic_year: semester.academic_year,
-            start_date: formatDateForInput(semester.start_date),
-            end_date: formatDateForInput(semester.end_date),
-            registration_start_date: formatDateForInput(semester.registration_start_date),
-            registration_end_date: formatDateForInput(semester.registration_end_date),
-            is_active: semester.is_active
+            ...semester,
+            start_date: formatDateString(semester.start_date),
+            end_date: formatDateString(semester.end_date),
+            registration_start_date: formatDateString(semester.registration_start_date),
+            registration_end_date: formatDateString(semester.registration_end_date),
         });
+        resetErrors();
         setModalOpen(true);
     };
 
@@ -98,6 +131,7 @@ export function Semesters() {
     };
 
     const handleSave = async () => {
+        if (!validate(form)) return;
         try {
             setSaving(true);
             
@@ -251,7 +285,7 @@ export function Semesters() {
 
                             <div className="flex items-center gap-2 pt-4 border-t border-slate-100 mt-auto">
                                 <button
-                                    onClick={() => openEdit(semester)}
+                                    onClick={() => openEditModal(semester)}
                                     className="flex-1 px-3 py-2 bg-slate-50 hover:bg-indigo-50 hover:text-indigo-600 text-slate-600 text-sm font-medium rounded-lg transition-colors flex items-center justify-center gap-2"
                                 >
                                     <Edit2 size={16} /> Edit
@@ -297,12 +331,12 @@ export function Semesters() {
                         <label className="block text-sm font-medium text-slate-700 mb-1">Semester Name <span className="text-red-500">*</span></label>
                         <input
                             type="text"
-                            required
                             placeholder="e.g. Fall 2026/2027"
                             value={form.name}
-                            onChange={(e) => setForm({ ...form, name: e.target.value })}
-                            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                            onChange={(e) => { setForm({ ...form, name: e.target.value }); clearError('name'); }}
+                            className={inputClass('name')}
                         />
+                        {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
@@ -310,12 +344,12 @@ export function Semesters() {
                             <label className="block text-sm font-medium text-slate-700 mb-1">Academic Year <span className="text-red-500">*</span></label>
                             <input
                                 type="text"
-                                required
                                 placeholder="e.g. 2026-2027"
                                 value={form.academic_year}
-                                onChange={(e) => setForm({ ...form, academic_year: e.target.value })}
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none"
+                                onChange={(e) => { setForm({ ...form, academic_year: e.target.value }); clearError('academic_year'); }}
+                                className={inputClass('academic_year')}
                             />
+                            {errors.academic_year && <p className="text-xs text-red-500 mt-1">{errors.academic_year}</p>}
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-slate-700 mb-1">Type <span className="text-red-500">*</span></label>
@@ -341,21 +375,21 @@ export function Semesters() {
                                 <label className="block text-xs font-medium text-slate-500 mb-1">Start Date <span className="text-red-500">*</span></label>
                                 <input
                                     type="date"
-                                    required
                                     value={form.start_date || ''}
-                                    onChange={(e) => setForm({ ...form, start_date: e.target.value })}
-                                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none"
+                                    onChange={(e) => { setForm({ ...form, start_date: e.target.value }); clearError('start_date'); }}
+                                    className={inputClass('start_date')}
                                 />
+                                {errors.start_date && <p className="text-xs text-red-500 mt-1">{errors.start_date}</p>}
                             </div>
                             <div>
                                 <label className="block text-xs font-medium text-slate-500 mb-1">End Date <span className="text-red-500">*</span></label>
                                 <input
                                     type="date"
-                                    required
                                     value={form.end_date || ''}
-                                    onChange={(e) => setForm({ ...form, end_date: e.target.value })}
-                                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none"
+                                    onChange={(e) => { setForm({ ...form, end_date: e.target.value }); clearError('end_date'); }}
+                                    className={inputClass('end_date')}
                                 />
+                                {errors.end_date && <p className="text-xs text-red-500 mt-1">{errors.end_date}</p>}
                             </div>
                         </div>
                     </div>
@@ -371,8 +405,8 @@ export function Semesters() {
                                 <input
                                     type="date"
                                     value={form.registration_start_date || ''}
-                                    onChange={(e) => setForm({ ...form, registration_start_date: e.target.value })}
-                                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none"
+                                    onChange={(e) => { setForm({ ...form, registration_start_date: e.target.value }); clearError('registration_start_date'); }}
+                                    className={inputClass('registration_start_date')}
                                 />
                             </div>
                             <div>
@@ -380,9 +414,10 @@ export function Semesters() {
                                 <input
                                     type="date"
                                     value={form.registration_end_date || ''}
-                                    onChange={(e) => setForm({ ...form, registration_end_date: e.target.value })}
-                                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none"
+                                    onChange={(e) => { setForm({ ...form, registration_end_date: e.target.value }); clearError('registration_end_date'); }}
+                                    className={inputClass('registration_end_date')}
                                 />
+                                {errors.registration_end_date && <p className="text-xs text-red-500 mt-1">{errors.registration_end_date}</p>}
                             </div>
                         </div>
                     </div>

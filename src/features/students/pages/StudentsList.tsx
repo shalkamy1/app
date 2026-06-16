@@ -9,6 +9,7 @@ import userService from '@/services/userService';
 import programService from '@/services/programService';
 import type { Student, User, Program } from '@/types/database';
 import { DataPagination } from '@/components/ui/DataPagination';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 interface StudentForm {
     user_id: number;
@@ -35,6 +36,13 @@ export function StudentsList() {
     const [form, setForm] = useState<StudentForm>(emptyForm);
     const [warningTarget, setWarningTarget] = useState<{ id: number; name: string } | null>(null);
     const [successMsg, setSuccessMsg] = useState('');
+
+    const { errors, validate, clearError, resetErrors, inputClass } = useFormValidation<StudentForm>({
+        user_id: [{ type: 'required', message: 'Please select a user.' }, { type: 'min', value: 1, message: 'Please select a user.' }],
+        program_id: [{ type: 'required', message: 'Please select a program.' }, { type: 'min', value: 1, message: 'Please select a program.' }],
+        level: [{ type: 'required' }, { type: 'min', value: 1, message: 'Level must be at least 1.' }, { type: 'max', value: 6, message: 'Level cannot exceed 6.' }],
+        credit_hours: [{ type: 'required' }, { type: 'min', value: 0, message: 'Credit hours cannot be negative.' }],
+    });
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
@@ -95,8 +103,8 @@ export function StudentsList() {
         return 0;
     };
 
-    const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); setModalOpen(true); };
-    const openEdit = (s: Student) => { setEditing(s); setForm({ user_id: s.user_id, credit_hours: s.credit_hours, program_id: getProgramId(s.program), level: s.level }); setModalOpen(true); };
+    const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); resetErrors(); setModalOpen(true); };
+    const openEdit = (s: Student) => { setEditing(s); setForm({ user_id: s.user_id, credit_hours: s.credit_hours, program_id: getProgramId(s.program), level: s.level }); resetErrors(); setModalOpen(true); };
     const openView = (s: Student) => { navigate(`/students/${s.id}`); };
     const openDelete = (s: Student) => { setDeleting(s); setDeleteOpen(true); };
     const openWarning = (s: Student) => { setWarningTarget({ id: s.id, name: getUserName(s.user_id) }); };
@@ -106,6 +114,7 @@ export function StudentsList() {
     };
 
     const handleSave = async () => {
+        if (!validate(form)) return;
         try {
             setSaving(true);
             if (editing) {
@@ -238,34 +247,38 @@ export function StudentsList() {
                 <div className="space-y-4">
                     {!editing && (
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">User</label>
-                            <select value={form.user_id} onChange={e => setForm({ ...form, user_id: Number(e.target.value) })}
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none">
+                            <label className="block text-sm font-medium text-slate-700 mb-1">User <span className="text-red-500">*</span></label>
+                            <select value={form.user_id} onChange={e => { setForm({ ...form, user_id: Number(e.target.value) }); clearError('user_id'); }}
+                                className={inputClass('user_id', 'w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-1 outline-none transition-all')}>
                                 <option value={0}>Select user...</option>
                                 {users.map(u => <option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}
                             </select>
+                            {errors.user_id && <p className="text-xs text-red-500 mt-1">{errors.user_id}</p>}
                         </div>
                     )}
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Program</label>
-                        <select value={form.program_id} onChange={e => setForm({ ...form, program_id: Number(e.target.value) })}
-                            className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none">
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Program <span className="text-red-500">*</span></label>
+                        <select value={form.program_id} onChange={e => { setForm({ ...form, program_id: Number(e.target.value) }); clearError('program_id'); }}
+                            className={inputClass('program_id', 'w-full px-3 py-2 border rounded-lg text-sm bg-white focus:ring-1 outline-none transition-all')}>
                             <option value={0}>Select program...</option>
                             {programs.map(p => (
                                 <option key={p.id} value={p.id}>{p.name}</option>
                             ))}
                         </select>
+                        {errors.program_id && <p className="text-xs text-red-500 mt-1">{errors.program_id}</p>}
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">Level</label>
-                            <input type="number" min="1" max="6" value={form.level} onChange={e => setForm({ ...form, level: parseInt(e.target.value) || 1 })}
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none" />
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Level <span className="text-red-500">*</span></label>
+                            <input type="number" min="1" max="6" value={form.level} onChange={e => { setForm({ ...form, level: parseInt(e.target.value) || 1 }); clearError('level'); }}
+                                className={inputClass('level')} />
+                            {errors.level && <p className="text-xs text-red-500 mt-1">{errors.level}</p>}
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">Credit Hours</label>
-                            <input type="number" min="0" value={form.credit_hours} onChange={e => setForm({ ...form, credit_hours: parseInt(e.target.value) || 0 })}
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none" />
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Credit Hours <span className="text-red-500">*</span></label>
+                            <input type="number" min="0" value={form.credit_hours} onChange={e => { setForm({ ...form, credit_hours: parseInt(e.target.value) || 0 }); clearError('credit_hours'); }}
+                                className={inputClass('credit_hours')} />
+                            {errors.credit_hours && <p className="text-xs text-red-500 mt-1">{errors.credit_hours}</p>}
                         </div>
                     </div>
                     <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">

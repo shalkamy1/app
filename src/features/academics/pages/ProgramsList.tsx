@@ -5,6 +5,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DataPagination } from '@/components/ui/DataPagination';
 import programService from '@/services/programService';
 import type { Program } from '@/types/database';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 const empty: Partial<Program> = { name: '' };
 
@@ -23,6 +24,13 @@ export function ProgramsList() {
     const [viewing, setViewing] = useState<Program | null>(null);
     const [deleting, setDeleting] = useState<Program | null>(null);
     const [form, setForm] = useState<Partial<Program>>(empty);
+
+    const { errors, validate, clearError, resetErrors, inputClass } = useFormValidation<Partial<Program>>({
+        name: [
+            { type: 'required', message: 'Program name is required.' },
+            { type: 'minLength', value: 2, message: 'Must be at least 2 characters long.' }
+        ]
+    });
 
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 8;
@@ -48,12 +56,13 @@ export function ProgramsList() {
 
     useEffect(() => { setCurrentPage(1); }, [searchTerm]);
 
-    const openAdd = () => { setEditing(null); setForm({ ...empty }); setModalOpen(true); };
-    const openEdit = (p: Program) => { setEditing(p); setForm({ name: p.name }); setModalOpen(true); };
+    const openAdd = () => { setEditing(null); setForm({ ...empty }); resetErrors(); setModalOpen(true); };
+    const openEdit = (p: Program) => { setEditing(p); setForm({ name: p.name }); resetErrors(); setModalOpen(true); };
     const openView = (p: Program) => { setViewing(p); setViewOpen(true); };
     const openDelete = (p: Program) => { setDeleting(p); setDeleteOpen(true); };
 
     const handleSave = async () => {
+        if (!validate(form)) return;
         try {
             setSaving(true);
             setError('');
@@ -173,8 +182,9 @@ export function ProgramsList() {
             <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title={editing ? 'Edit Program' : 'Add New Program'}>
                 <div className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Program Name</label>
-                        <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" placeholder="e.g. Computer Science" />
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Program Name <span className="text-red-500">*</span></label>
+                        <input type="text" value={form.name} onChange={e => { setForm({ ...form, name: e.target.value }); clearError('name'); }} className={inputClass('name')} placeholder="e.g. Computer Science" />
+                        {errors.name && <p className="text-xs text-red-500 mt-1">{errors.name}</p>}
                     </div>
                     
                     <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">

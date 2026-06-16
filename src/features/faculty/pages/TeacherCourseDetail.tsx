@@ -241,16 +241,44 @@ export function TeacherCourseDetail() {
 
     // ─── Grade input handlers ───────────────────────────
     const handleGradeInput = (scId: number, compId: number, val: string) => {
-        const num = parseFloat(val);
+        const comp = gradeComponents.find(c => c.id === compId);
+        const maxScore = comp ? comp.max_score : 100;
         const key = `${scId}_${compId}`;
-        if (!isNaN(num)) {
-            setGradeEdits(prev => ({ ...prev, [key]: num }));
-        } else if (val === '') {
+
+        if (val === '') {
             setGradeEdits(prev => { const next = { ...prev }; delete next[key]; return next; });
+            return;
+        }
+
+        const num = parseFloat(val);
+        if (!isNaN(num)) {
+            if (num > maxScore) {
+                toast.error(`Score cannot exceed max score of ${maxScore} for "${comp?.name || 'this component'}".`);
+                return;
+            }
+            if (num < 0) {
+                toast.error('Score cannot be negative.');
+                return;
+            }
+            setGradeEdits(prev => ({ ...prev, [key]: num }));
         }
     };
 
     const handleSaveGrades = async () => {
+        // Validation check before saving
+        for (const [key, score] of Object.entries(gradeEdits)) {
+            const [_, compId] = key.split('_').map(Number);
+            const comp = gradeComponents.find(c => c.id === compId);
+            if (comp && score > comp.max_score) {
+                toast.error(`Some grades exceed the maximum score (${comp.max_score}) for component "${comp.name}".`);
+                return;
+            }
+            if (score < 0) {
+                toast.error(`Grades cannot be negative.`);
+                return;
+            }
+        }
+
         try {
             setSaving(true);
             const groupedEdits: Record<number, Array<{ student_course_id: number; score: number }>> = {};

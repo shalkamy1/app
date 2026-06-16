@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, LogIn, Lock, Mail, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import authService from '@/services/authService';
+import { useFormValidation } from '@/hooks/useFormValidation';
 
 export function LoginPage() {
     const [email, setEmail] = useState('');
@@ -19,8 +20,19 @@ export function LoginPage() {
     const navigate = useNavigate();
     const { login } = useAuth();
 
+    const { errors, validate, clearError } = useFormValidation<{ email: string; password?: string; token?: string; password_confirmation?: string }>({
+        email: [{ type: 'required', message: 'Email is required' }, { type: 'email', message: 'Please enter a valid email' }],
+        password: [{ type: 'required', message: 'Password is required' }],
+        token: [{ type: 'required', message: 'Token is required' }],
+        password_confirmation: [
+            { type: 'required', message: 'Please confirm your password' },
+            { type: 'custom', validate: (val, formData) => val !== formData.password ? 'Passwords do not match' : null }
+        ]
+    });
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!validate({ email, password })) return;
         setIsLoading(true);
         setError('');
 
@@ -44,6 +56,7 @@ export function LoginPage() {
 
     const handleForgotPassword = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!validate({ email })) return;
         setIsLoading(true);
         setError('');
         setForgotPasswordStatus('');
@@ -70,6 +83,7 @@ export function LoginPage() {
 
     const handleResetPassword = async (e: React.FormEvent) => {
         e.preventDefault();
+        if (!validate({ email, token, password, password_confirmation: passwordConfirmation })) return;
         setIsLoading(true);
         setError('');
         setForgotPasswordStatus('');
@@ -217,32 +231,36 @@ export function LoginPage() {
                                 </div>
                             )}
                             <div>
-                                <label htmlFor="reset-token" className="block text-sm font-medium text-slate-700 mb-1.5">Reset Token</label>
-                                <input id="reset-token" type="text" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Enter token from email" required className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm" />
+                                <label htmlFor="reset-token" className="block text-sm font-medium text-slate-700 mb-1.5">Reset Token <span className="text-red-500">*</span></label>
+                                <input id="reset-token" type="text" value={token} onChange={(e) => { setToken(e.target.value); clearError('token'); }} placeholder="Enter token from email" required className={`w-full px-4 py-3 bg-white border ${errors.token ? 'border-red-400 focus:border-red-500 bg-red-50/30' : 'border-slate-200 focus:border-indigo-500'} rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm`} />
+                                {errors.token && <p className="text-xs text-red-500 mt-1">{errors.token}</p>}
                             </div>
                             <div>
-                                <label htmlFor="reset-email" className="block text-sm font-medium text-slate-700 mb-1.5">Email Address</label>
+                                <label htmlFor="reset-email" className="block text-sm font-medium text-slate-700 mb-1.5">Email Address <span className="text-red-500">*</span></label>
                                 <div className="relative">
                                     <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                                    <input id="reset-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@edusphere.edu" required className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm placeholder:text-slate-400" />
+                                    <input id="reset-email" type="email" value={email} onChange={(e) => { setEmail(e.target.value); clearError('email'); }} placeholder="admin@edusphere.edu" required className={`w-full pl-11 pr-4 py-3 bg-white border ${errors.email ? 'border-red-400 focus:border-red-500 bg-red-50/30' : 'border-slate-200 focus:border-indigo-500'} rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm placeholder:text-slate-400`} />
                                 </div>
+                                {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
                             </div>
                             <div>
-                                <label htmlFor="new-password" className="block text-sm font-medium text-slate-700 mb-1.5">New Password</label>
+                                <label htmlFor="new-password" className="block text-sm font-medium text-slate-700 mb-1.5">New Password <span className="text-red-500">*</span></label>
                                 <div className="relative">
                                     <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                                    <input id="new-password" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter new password" required className="w-full pl-11 pr-12 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm placeholder:text-slate-400" />
+                                    <input id="new-password" type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => { setPassword(e.target.value); clearError('password'); }} placeholder="Enter new password" required className={`w-full pl-11 pr-12 py-3 bg-white border ${errors.password ? 'border-red-400 focus:border-red-500 bg-red-50/30' : 'border-slate-200 focus:border-indigo-500'} rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm placeholder:text-slate-400`} />
                                     <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors">
                                         {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                     </button>
                                 </div>
+                                {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password}</p>}
                             </div>
                             <div>
-                                <label htmlFor="confirm-password" className="block text-sm font-medium text-slate-700 mb-1.5">Confirm New Password</label>
+                                <label htmlFor="confirm-password" className="block text-sm font-medium text-slate-700 mb-1.5">Confirm New Password <span className="text-red-500">*</span></label>
                                 <div className="relative">
                                     <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                                    <input id="confirm-password" type={showPassword ? 'text' : 'password'} value={passwordConfirmation} onChange={(e) => setPasswordConfirmation(e.target.value)} placeholder="Confirm your new password" required className="w-full pl-11 pr-12 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm placeholder:text-slate-400" />
+                                    <input id="confirm-password" type={showPassword ? 'text' : 'password'} value={passwordConfirmation} onChange={(e) => { setPasswordConfirmation(e.target.value); clearError('password_confirmation'); }} placeholder="Confirm your new password" required className={`w-full pl-11 pr-12 py-3 bg-white border ${errors.password_confirmation ? 'border-red-400 focus:border-red-500 bg-red-50/30' : 'border-slate-200 focus:border-indigo-500'} rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm placeholder:text-slate-400`} />
                                 </div>
+                                {errors.password_confirmation && <p className="text-xs text-red-500 mt-1">{errors.password_confirmation}</p>}
                             </div>
                             
                             <button type="submit" disabled={isLoading} className="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 focus:ring-4 focus:ring-indigo-500/20 transition-all shadow-lg shadow-indigo-200 disabled:opacity-70 disabled:cursor-not-allowed group">
@@ -269,7 +287,7 @@ export function LoginPage() {
                             )}
                             <div>
                                 <label htmlFor="reset-email" className="block text-sm font-medium text-slate-700 mb-1.5">
-                                    Email Address
+                                    Email Address <span className="text-red-500">*</span>
                                 </label>
                                 <div className="relative">
                                     <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -277,12 +295,13 @@ export function LoginPage() {
                                         id="reset-email"
                                         type="email"
                                         value={email}
-                                        onChange={(e) => setEmail(e.target.value)}
+                                        onChange={(e) => { setEmail(e.target.value); clearError('email'); }}
                                         placeholder="admin@edusphere.edu"
                                         required
-                                        className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm placeholder:text-slate-400"
+                                        className={`w-full pl-11 pr-4 py-3 bg-white border ${errors.email ? 'border-red-400 focus:border-red-500 bg-red-50/30' : 'border-slate-200 focus:border-indigo-500'} rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm placeholder:text-slate-400`}
                                     />
                                 </div>
+                                {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
                             </div>
                             
                             <button
@@ -330,7 +349,7 @@ export function LoginPage() {
                         {/* Email Field */}
                         <div>
                             <label htmlFor="login-email" className="block text-sm font-medium text-slate-700 mb-1.5">
-                                Email Address
+                                Email Address <span className="text-red-500">*</span>
                             </label>
                             <div className="relative">
                                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -338,18 +357,19 @@ export function LoginPage() {
                                     id="login-email"
                                     type="email"
                                     value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
+                                    onChange={(e) => { setEmail(e.target.value); clearError('email'); }}
                                     placeholder="admin@edusphere.edu"
                                     required
-                                    className="w-full pl-11 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm placeholder:text-slate-400"
+                                    className={`w-full pl-11 pr-4 py-3 bg-white border ${errors.email ? 'border-red-400 focus:border-red-500 bg-red-50/30' : 'border-slate-200 focus:border-indigo-500'} rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm placeholder:text-slate-400`}
                                 />
                             </div>
+                            {errors.email && <p className="text-xs text-red-500 mt-1">{errors.email}</p>}
                         </div>
 
                         {/* Password Field */}
                         <div>
                             <label htmlFor="login-password" className="block text-sm font-medium text-slate-700 mb-1.5">
-                                Password
+                                Password <span className="text-red-500">*</span>
                             </label>
                             <div className="relative">
                                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
@@ -357,10 +377,10 @@ export function LoginPage() {
                                     id="login-password"
                                     type={showPassword ? 'text' : 'password'}
                                     value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
+                                    onChange={(e) => { setPassword(e.target.value); clearError('password'); }}
                                     placeholder="Enter your password"
                                     required
-                                    className="w-full pl-11 pr-12 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm placeholder:text-slate-400"
+                                    className={`w-full pl-11 pr-12 py-3 bg-white border ${errors.password ? 'border-red-400 focus:border-red-500 bg-red-50/30' : 'border-slate-200 focus:border-indigo-500'} rounded-xl text-sm focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all shadow-sm placeholder:text-slate-400`}
                                 />
                                 <button
                                     type="button"
@@ -370,6 +390,7 @@ export function LoginPage() {
                                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                                 </button>
                             </div>
+                            {errors.password && <p className="text-xs text-red-500 mt-1">{errors.password}</p>}
                         </div>
 
                         {/* Remember & Forgot Row */}
