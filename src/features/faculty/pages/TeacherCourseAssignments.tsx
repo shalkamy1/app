@@ -73,6 +73,8 @@ export function TeacherCourseAssignments() {
     const [editing, setEditing] = useState<TeacherCourse | null>(null);
     const [deleting, setDeleting] = useState<TeacherCourse | null>(null);
     const [form, setForm] = useState<AssignmentForm>(emptyForm);
+    const [conflictOpen, setConflictOpen] = useState(false);
+    const [conflictInfo, setConflictInfo] = useState<{ teacherName: string; courseCode: string; time: string; day: string } | null>(null);
 
     const currentUser = authService.getUser();
     const isFaculty = currentUser?.role === 'faculty_member';
@@ -159,7 +161,63 @@ export function TeacherCourseAssignments() {
     const openView = (tc: TeacherCourse) => { navigate(`/teaching/${tc.id}`); };
     const openDelete = (tc: TeacherCourse) => { setDeleting(tc); setDeleteOpen(true); };
 
-    const handleSave = async () => {
+    const checkScheduleOverlap = (
+        teacherId: number,
+        day: string,
+        schedule: string,
+        duration: number,
+        semesterId: number,
+        ignoreId?: number
+    ) => {
+        if (!teacherId || !schedule || !day) return null;
+
+        const timeToMinutes = (timeStr: string) => {
+            const [hours, minutes] = timeStr.split(':').map(Number);
+            return hours * 60 + minutes;
+        };
+
+        const startMinutes = timeToMinutes(schedule);
+        const endMinutes = startMinutes + duration;
+
+        return data.find(tc => {
+            if (tc.teacher_id !== teacherId) return false;
+            if (tc.day !== day) return false;
+            if (tc.semester_id !== semesterId) return false;
+            if (ignoreId && tc.id === ignoreId) return false;
+
+            const otherStart = timeToMinutes(tc.schedule || '00:00');
+            const otherEnd = otherStart + (tc.duration || 0);
+
+            return startMinutes < otherEnd && otherStart < endMinutes;
+        });
+    };
+
+    const handleSave = () => {
+        const conflict = checkScheduleOverlap(
+            form.teacher_id,
+            form.day,
+            form.schedule,
+            form.duration,
+            form.semester_id,
+            editing?.id
+        );
+
+        if (conflict) {
+            const teacherName = getTeacherName(form.teacher_id);
+            const conflictCourse = getCourseInfo(conflict.course_id);
+            setConflictInfo({
+                teacherName,
+                courseCode: conflictCourse.code,
+                time: conflict.schedule || 'TBA',
+                day: conflict.day || 'TBA'
+            });
+            setConflictOpen(true);
+        } else {
+            executeSave();
+        }
+    };
+
+    const executeSave = async () => {
         try {
             setSaving(true);
             if (editing) {
@@ -178,6 +236,7 @@ export function TeacherCourseAssignments() {
             }
             await fetchData();
             setModalOpen(false);
+            setConflictOpen(false);
         } catch (err: unknown) {
             const axiosError = err as { response?: { data?: { message?: string } } };
             setError(axiosError.response?.data?.message || 'Failed to save assignment.');
@@ -611,6 +670,16 @@ export function TeacherCourseAssignments() {
 
             <ConfirmDialog isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={handleDelete}
                 title="Remove Assignment?" message={`Are you sure you want to remove this assignment?`} />
+
+            <ConfirmDialog 
+                isOpen={conflictOpen} 
+                onClose={() => setConflictOpen(false)} 
+                onConfirm={executeSave}
+                title="Schedule Conflict Warning" 
+                message={conflictInfo ? `Dr. ${conflictInfo.teacherName} is already assigned to teach ${conflictInfo.courseCode} on ${conflictInfo.day} at ${conflictInfo.time}. Do you want to proceed with this assignment anyway?` : ''} 
+                confirmLabel="Proceed Anyway"
+                variant="warning"
+            />
         </div>
     );
 }
