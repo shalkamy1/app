@@ -82,7 +82,7 @@ export function UserManagement() {
             if (editing) {
                 const updateData: { name?: string; email?: string; password?: string; role?: string } = { name: form.name, email: form.email };
                 if (form.password) updateData.password = form.password;
-                if (editing.role?.toLowerCase() !== 'student') {
+                if (editing.role?.toLowerCase() !== 'student' && form.role) {
                     updateData.role = form.role;
                 }
                 await userService.update(editing.id, updateData);

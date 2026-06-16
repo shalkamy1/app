@@ -1,0 +1,22 @@
+
+   InvalidArgumentException 
+
+  Unexpected end of input
+
+  at D:\ERU\lev4 sem1\graduiton project\edusphere backend\edusphere\vendor\psy\psysh\src\Shell.php:1102
+    1098▕ 
+    1099▕         if (!$this->hasValidCode()) {
+    1100▕             $this->popCodeStack();
+    1101▕ 
+  ➜ 1102▕             throw new \InvalidArgumentException('Unexpected end of input');
+    1103▕         }
+    1104▕     }
+    1105▕ 
+    1106▕     /**
+
+  1   D:\ERU\lev4 sem1\graduiton project\edusphere backend\edusphere\vendor\psy\psysh\src\Shell.php:1640
+      Psy\Shell::setCode("print_r(App\Models\User::find(20)?-")
+
+  2   D:\ERU\lev4 sem1\graduiton project\edusphere backend\edusphere\vendor\laravel\tinker\src\Console\TinkerCommand.php:77
+      Psy\Shell::execute("print_r(App\Models\User::find(20)?-")
+
