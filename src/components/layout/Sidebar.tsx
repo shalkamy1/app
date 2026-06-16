@@ -15,7 +15,7 @@ import {
   Users
 } from 'lucide-react';
 import authService from '@/services/authService';
-import { ROLE_LABELS, ROLE_SIDEBAR_ITEMS, ROLE_SIDEBAR_SECTIONS } from '@/config/roles';
+import { ROLE_LABELS, ROLE_SIDEBAR_ITEMS, ROLE_SIDEBAR_SECTIONS, getSidebarConfigFromPermissions } from '@/config/roles';
 
 interface SubItem {
   title: string;
@@ -159,16 +159,29 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const location = useLocation();
   const currentUser = authService.getUser();
   const userRole = currentUser?.role || 'admin';
-  const roleLabel = ROLE_LABELS[userRole as keyof typeof ROLE_LABELS] || userRole;
+  // For custom roles, show the raw role name as a human-readable label
+  const roleLabel = ROLE_LABELS[userRole] || userRole.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 
   const handleLinkClick = () => {
     if (onClose) onClose();
   };
 
-  // Get allowed menu items for current role
-  const allowedItems = ROLE_SIDEBAR_ITEMS[userRole] || [];
-  const allowedSections = ROLE_SIDEBAR_SECTIONS[userRole] || [];
   const isAdmin = userRole === 'admin';
+  const isKnownRole = userRole in ROLE_SIDEBAR_SECTIONS;
+
+  // For custom roles: derive allowed sections & items from their permissions
+  const customSidebarConfig = !isKnownRole
+    ? getSidebarConfigFromPermissions(currentUser?.permissions ?? [])
+    : null;
+
+  // Get allowed menu items for current role (hardcoded or permission-derived)
+  const allowedItems = isKnownRole
+    ? (ROLE_SIDEBAR_ITEMS[userRole] || [])
+    : (customSidebarConfig?.items ?? ['Dashboard']);
+
+  const allowedSections = isKnownRole
+    ? (ROLE_SIDEBAR_SECTIONS[userRole] || [])
+    : (customSidebarConfig?.sections ?? ['GENERAL']);
 
   // Filter menu sections based on user role
   const filteredSections = MENU_SECTIONS.filter(section => {
@@ -206,6 +219,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
     return { ...section, items: filteredItems };
   }).filter(section => section.items.length > 0);
+
 
   const toggleGroup = (title: string) => {
     setExpandedGroups(prev =>

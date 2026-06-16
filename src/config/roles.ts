@@ -3,7 +3,7 @@
 
 export type UserRole = 'admin' | 'faculty_member' | 'student_affair' | 'student';
 
-export const ROLE_LABELS: Record<UserRole, string> = {
+export const ROLE_LABELS: Record<string, string> = {
     admin: 'Administrator',
     faculty_member: 'Faculty Member',
     student_affair: 'Student Affairs',
@@ -11,6 +11,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 };
 
 // Roles allowed to access the admin panel (students are blocked)
+// Note: custom roles are now allowed too — see AdminLayout for the actual check.
 export const ALLOWED_PANEL_ROLES: UserRole[] = ['admin', 'faculty_member', 'student_affair'];
 
 // Route access configuration: which roles can access which route prefixes
@@ -44,13 +45,17 @@ export const ROLE_ROUTE_ACCESS: Record<string, string[]> = {
 
 /**
  * Check if a given role has access to a specific route path.
+ * Custom roles (not in ROLE_ROUTE_ACCESS) default to dashboard-only.
  */
 export function hasRouteAccess(role: string | undefined, path: string): boolean {
     if (!role) return false;
     if (role === 'student') return false;
 
     const allowedRoutes = ROLE_ROUTE_ACCESS[role];
-    if (!allowedRoutes) return false;
+    if (!allowedRoutes) {
+        // Custom role — only allow dashboard by default
+        return path === '/dashboard' || path.startsWith('/dashboard/');
+    }
 
     // Admin has wildcard access
     if (allowedRoutes.includes('*')) return true;
@@ -83,3 +88,52 @@ export const ROLE_SIDEBAR_ITEMS: Record<string, string[]> = {
     ],
 };
 
+/**
+ * Maps a Spatie permission name → { sections, items } that should be unlocked in the sidebar.
+ * Used for custom roles that are not in ROLE_SIDEBAR_SECTIONS/ITEMS above.
+ */
+export const PERMISSION_SIDEBAR_MAP: Record<string, { sections: string[]; items: string[] }> = {
+    // Faculty-related permissions
+    upload_material: {
+        sections: ['GENERAL', 'FACULTY PORTAL'],
+        items: ['Dashboard', 'My Profile', 'My Courses'],
+    },
+    record_grades: {
+        sections: ['GENERAL', 'FACULTY PORTAL', 'ACADEMICS'],
+        items: ['Dashboard', 'My Profile', 'My Courses', 'Performance'],
+    },
+    // Student affairs-related permissions
+    view_students: {
+        sections: ['GENERAL', 'INSTITUTION'],
+        items: ['Dashboard', 'Academic Core'],
+    },
+    approve_registration: {
+        sections: ['GENERAL', 'OPERATIONS'],
+        items: ['Dashboard', 'Registration', 'Student Affairs'],
+    },
+};
+
+/**
+ * Derive sidebar sections & items for a custom role based on its permission list.
+ * Returns { sections: string[], items: string[] } — the union of all matched entries.
+ */
+export function getSidebarConfigFromPermissions(permissions: string[]): {
+    sections: string[];
+    items: string[];
+} {
+    const sections = new Set<string>(['GENERAL']);
+    const items = new Set<string>(['Dashboard']);
+
+    for (const perm of permissions) {
+        const entry = PERMISSION_SIDEBAR_MAP[perm];
+        if (entry) {
+            entry.sections.forEach(s => sections.add(s));
+            entry.items.forEach(i => items.add(i));
+        }
+    }
+
+    return {
+        sections: Array.from(sections),
+        items: Array.from(items),
+    };
+}

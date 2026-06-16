@@ -3,8 +3,6 @@ import { Outlet, Navigate } from 'react-router-dom';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Header } from '@/components/layout/Header';
 import authService from '@/services/authService';
-import { ALLOWED_PANEL_ROLES } from '@/config/roles';
-import type { UserRole } from '@/config/roles';
 
 export function AdminLayout() {
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -14,10 +12,11 @@ export function AdminLayout() {
         return <Navigate to="/login" replace />;
     }
 
-    // Check if user role is allowed in the admin panel
+    // Block students and users with no role assigned.
+    // Any other role (including custom admin-created roles) is allowed in.
     const user = authService.getUser();
-    if (!user || !ALLOWED_PANEL_ROLES.includes(user.role as UserRole)) {
-        // Force logout and redirect — students and unknown roles can't access the panel
+    const blockedRoles = ['student', 'unknown', ''];
+    if (!user || blockedRoles.includes(user.role)) {
         authService.logout();
         return <Navigate to="/login" replace />;
     }

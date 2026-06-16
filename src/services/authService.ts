@@ -1,6 +1,5 @@
 import apiClient from './apiClient';
 import type { UserRole } from '@/config/roles';
-import { ALLOWED_PANEL_ROLES } from '@/config/roles';
 
 export interface LoginResponse {
     token: string;
@@ -14,6 +13,8 @@ export interface AuthUser {
     role: string;
     faculty_id?: number;
     profile_picture_url?: string;
+    /** Flat list of permission names granted via the user's role */
+    permissions: string[];
 }
 
 /**
@@ -61,13 +62,13 @@ const authService = {
             throw new Error('Students are not authorized to access the admin panel. Please use the student portal instead.');
         }
 
-        // Block any unknown roles not in the allowed list
-        if (!role || !ALLOWED_PANEL_ROLES.includes(role as UserRole)) {
-            console.error('Login rejected — role not allowed:', role, 'User:', user);
-            throw new Error('Your account does not have permission to access the admin panel.');
+        // Block users with no role at all
+        if (!role || role === 'unknown') {
+            console.error('Login rejected — no role assigned:', role, 'User:', user);
+            throw new Error('Your account does not have a role assigned. Please contact the administrator.');
         }
 
-        // Normalize the user object to always have a `role` string
+        // Normalize the user object to always have a `role` string and permissions array
         const normalizedUser: AuthUser = {
             id: user.id,
             name: user.name,
@@ -75,6 +76,7 @@ const authService = {
             role: role,
             faculty_id: user.faculty_id,
             profile_picture_url: user.profile_picture_url,
+            permissions: Array.isArray(user.permissions) ? user.permissions : [],
         };
 
         if (token) {
