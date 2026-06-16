@@ -3,7 +3,8 @@ import { Search, Plus, Filter, Download, Eye, Edit2, Trash2, Loader2, AlertCircl
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import userService from '@/services/userService';
-import type { User } from '@/types/database';
+import adminService from '@/services/adminService';
+import type { User, Role } from '@/types/database';
 import { DataPagination } from '@/components/ui/DataPagination';
 
 interface UserForm {
@@ -27,6 +28,7 @@ export function UserManagement() {
     const [editing, setEditing] = useState<User | null>(null);
     const [viewing, setViewing] = useState<User | null>(null);
     const [deleting, setDeleting] = useState<User | null>(null);
+    const [roles, setRoles] = useState<Role[]>([]);
     const [form, setForm] = useState<UserForm>(emptyForm);
 
     const [currentPage, setCurrentPage] = useState(1);
@@ -36,8 +38,12 @@ export function UserManagement() {
         try {
             setLoading(true);
             setError('');
-            const users = await userService.getAll();
+            const [users, rolesData] = await Promise.all([
+                userService.getAll(),
+                adminService.getRoles()
+            ]);
             setData(users);
+            setRoles(rolesData);
         } catch (err: unknown) {
             const axiosError = err as { response?: { data?: { message?: string } } };
             setError(axiosError.response?.data?.message || 'Failed to load users.');
@@ -55,7 +61,7 @@ export function UserManagement() {
     const filtered = data.filter(u => [u.name, u.email].some(f => f.toLowerCase().includes(searchTerm.toLowerCase())));
 
     const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); setModalOpen(true); };
-    const openEdit = (u: User) => { setEditing(u); setForm({ name: u.name, email: u.email, password: '', role: '' }); setModalOpen(true); };
+    const openEdit = (u: User) => { setEditing(u); setForm({ name: u.name, email: u.email, password: '', role: u.role || '' }); setModalOpen(true); };
     const openView = (u: User) => { setViewing(u); setViewOpen(true); };
     const openDelete = (u: User) => { setDeleting(u); setDeleteOpen(true); };
 
@@ -63,8 +69,11 @@ export function UserManagement() {
         try {
             setSaving(true);
             if (editing) {
-                const updateData: { name?: string; email?: string; password?: string } = { name: form.name, email: form.email };
+                const updateData: { name?: string; email?: string; password?: string; role?: string } = { name: form.name, email: form.email };
                 if (form.password) updateData.password = form.password;
+                if (editing.role?.toLowerCase() !== 'student') {
+                    updateData.role = form.role;
+                }
                 await userService.update(editing.id, updateData);
             } else {
                 await userService.create(form);
@@ -136,6 +145,7 @@ export function UserManagement() {
                                 <th className="px-6 py-4"><input type="checkbox" className="rounded border-slate-300 text-indigo-600" /></th>
                                 <th className="px-6 py-4">ID</th>
                                 <th className="px-6 py-4">User</th>
+                                <th className="px-6 py-4">Role</th>
                                 <th className="px-6 py-4">Email Verified</th>
                                 <th className="px-6 py-4">Created</th>
                                 <th className="px-6 py-4 text-right">Actions</th>
@@ -149,6 +159,11 @@ export function UserManagement() {
                                     <td className="px-6 py-4">
                                         <div className="text-slate-800 font-medium">{user.name}</div>
                                         <div className="text-slate-400 text-xs mt-0.5">{user.email}</div>
+                                    </td>
+                                    <td className="px-6 py-4">
+                                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 capitalize">
+                                            {user.role || '—'}
+                                        </span>
                                     </td>
                                     <td className="px-6 py-4">
                                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${user.email_verified_at ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
@@ -167,7 +182,7 @@ export function UserManagement() {
                                     </td>
                                 </tr>
                             ))}
-                            {filtered.length === 0 && <tr><td colSpan={6} className="px-6 py-12 text-center text-slate-400">No users found.</td></tr>}
+                            {filtered.length === 0 && <tr><td colSpan={7} className="px-6 py-12 text-center text-slate-400">No users found.</td></tr>}
                         </tbody>
                     </table>
                 </div>
@@ -185,8 +200,34 @@ export function UserManagement() {
                     <div><label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label><input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
                     <div><label className="block text-sm font-medium text-slate-700 mb-1">Email</label><input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
                     <div><label className="block text-sm font-medium text-slate-700 mb-1">Password {editing && '(leave blank to keep current)'}</label><input type="password" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
-                    {!editing && (
-                        <div><label className="block text-sm font-medium text-slate-700 mb-1">Role</label><input type="text" value={form.role} onChange={e => setForm({ ...form, role: e.target.value })} placeholder="e.g. admin, student, teacher" className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none" /></div>
+                    {(!editing || editing.role?.toLowerCase() !== 'student') ? (
+                        <div>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">Role</label>
+                            <select
+                                value={form.role}
+                                onChange={e => setForm({ ...form, role: e.target.value })}
+                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 outline-none bg-white capitalize"
+                            >
+                                <option value="">Select a role</option>
+                                {roles
+                                    .filter(r => r.name?.toLowerCase() !== 'student')
+                                    .map(r => (
+                                        <option key={r.id} value={r.name}>{r.name}</option>
+                                    ))
+                                }
+                            </select>
+                        </div>
+                    ) : (
+                        <div>
+                            <label className="block text-sm font-medium text-slate-400 mb-1">Role</label>
+                            <input
+                                type="text"
+                                value={editing.role}
+                                disabled
+                                className="w-full px-3 py-2 border border-slate-100 bg-slate-50 text-slate-400 rounded-lg text-sm outline-none cursor-not-allowed capitalize"
+                            />
+                            <p className="text-xs text-amber-600 mt-1">Student roles cannot be modified from user management.</p>
+                        </div>
                     )}
                     <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
                         <button onClick={() => setModalOpen(false)} className="px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50">Cancel</button>
@@ -198,7 +239,7 @@ export function UserManagement() {
             </Modal>
 
             <Modal isOpen={viewOpen} onClose={() => setViewOpen(false)} title="User Details">
-                {viewing && <div className="space-y-3">{Object.entries({ ID: String(viewing.id), Name: viewing.name, Email: viewing.email, 'Email Verified': viewing.email_verified_at ? 'Yes' : 'No', Created: viewing.created_at ? new Date(viewing.created_at).toLocaleDateString() : '—' }).map(([k, v]) => (<div key={k} className="flex justify-between py-2 border-b border-slate-100 last:border-0"><span className="text-sm text-slate-500">{k}</span><span className="text-sm font-medium text-slate-800">{v}</span></div>))}</div>}
+                {viewing && <div className="space-y-3">{Object.entries({ ID: String(viewing.id), Name: viewing.name, Email: viewing.email, Role: viewing.role || '—', 'Email Verified': viewing.email_verified_at ? 'Yes' : 'No', Created: viewing.created_at ? new Date(viewing.created_at).toLocaleDateString() : '—' }).map(([k, v]) => (<div key={k} className="flex justify-between py-2 border-b border-slate-100 last:border-0"><span className="text-sm text-slate-500">{k}</span><span className="text-sm font-medium text-slate-800 capitalize">{v}</span></div>))}</div>}
             </Modal>
 
             <ConfirmDialog isOpen={deleteOpen} onClose={() => setDeleteOpen(false)} onConfirm={handleDelete} title="Remove User?" message={`Remove user "${deleting?.name}"?`} />
