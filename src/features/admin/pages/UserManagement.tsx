@@ -6,6 +6,7 @@ import userService from '@/services/userService';
 import adminService from '@/services/adminService';
 import type { User, Role } from '@/types/database';
 import { DataPagination } from '@/components/ui/DataPagination';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface UserForm {
     name: string;
@@ -17,6 +18,7 @@ interface UserForm {
 const emptyForm: UserForm = { name: '', email: '', password: '', role: '' };
 
 export function UserManagement() {
+    const { user: currentUser } = useAuth();
     const [data, setData] = useState<User[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -61,9 +63,18 @@ export function UserManagement() {
     const filtered = data.filter(u => [u.name, u.email].some(f => f.toLowerCase().includes(searchTerm.toLowerCase())));
 
     const openAdd = () => { setEditing(null); setForm({ ...emptyForm }); setModalOpen(true); };
-    const openEdit = (u: User) => { setEditing(u); setForm({ name: u.name, email: u.email, password: '', role: u.role || '' }); setModalOpen(true); };
+    const openEdit = (u: User) => {
+        if (u.id === currentUser?.id) return;
+        setEditing(u);
+        setForm({ name: u.name, email: u.email, password: '', role: u.role || '' });
+        setModalOpen(true);
+    };
     const openView = (u: User) => { setViewing(u); setViewOpen(true); };
-    const openDelete = (u: User) => { setDeleting(u); setDeleteOpen(true); };
+    const openDelete = (u: User) => {
+        if (u.id === currentUser?.id) return;
+        setDeleting(u);
+        setDeleteOpen(true);
+    };
 
     const handleSave = async () => {
         try {
@@ -176,8 +187,18 @@ export function UserManagement() {
                                     <td className="px-6 py-4 text-right">
                                         <div className="flex items-center justify-end gap-2">
                                             <button onClick={() => openView(user)} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors" title="View"><Eye size={16} /></button>
-                                            <button onClick={() => openEdit(user)} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors" title="Edit"><Edit2 size={16} /></button>
-                                            <button onClick={() => openDelete(user)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors" title="Delete"><Trash2 size={16} /></button>
+                                            
+                                            {user.id === currentUser?.id ? (
+                                                <button disabled className="p-1.5 text-slate-300 bg-slate-50 rounded-md cursor-not-allowed" title="You cannot edit your own account here"><Edit2 size={16} /></button>
+                                            ) : (
+                                                <button onClick={() => openEdit(user)} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors" title="Edit"><Edit2 size={16} /></button>
+                                            )}
+                                            
+                                            {user.id === currentUser?.id ? (
+                                                <button disabled className="p-1.5 text-slate-300 bg-slate-50 rounded-md cursor-not-allowed" title="You cannot delete your own account"><Trash2 size={16} /></button>
+                                            ) : (
+                                                <button onClick={() => openDelete(user)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors" title="Delete"><Trash2 size={16} /></button>
+                                            )}
                                         </div>
                                     </td>
                                 </tr>
