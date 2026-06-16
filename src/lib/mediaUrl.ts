@@ -27,11 +27,5 @@ export function resolveMediaUrl(url: string | null | undefined): string | null {
         resolved = urlObj.toString();
     }
 
-    // Append ngrok bypass param if the URL goes through ngrok
-    if (resolved.includes('ngrok')) {
-        const separator = resolved.includes('?') ? '&' : '?';
-        resolved = `${resolved}${separator}ngrok-skip-browser-warning=1`;
-    }
-
     return resolved;
 }

@@ -5,6 +5,7 @@ import authService from '@/services/authService';
 import userService from '@/services/userService';
 import { ROLE_LABELS } from '@/config/roles';
 import { resolveMediaUrl } from '@/lib/mediaUrl';
+import { SafeImage } from '@/components/ui/SafeImage';
 
 interface HeaderProps {
   onMenuToggle?: () => void;
@@ -100,7 +101,7 @@ export function Header({ onMenuToggle }: HeaderProps) {
               onClick={() => fileInputRef.current?.click()}
             >
               {currentUser?.profile_picture_url && !imageError ? (
-                <img 
+                <SafeImage 
                   src={resolveMediaUrl(currentUser.profile_picture_url) || ''} 
                   alt="Profile" 
                   className="w-full h-full object-cover bg-white" 
