@@ -63,7 +63,7 @@ export function PerformanceReport() {
                         <div className="w-10 h-10 bg-violet-100 rounded-lg flex items-center justify-center"><Award size={20} className="text-violet-600" /></div>
                         <div>
                             <div className="text-2xl font-bold text-slate-800">{Number(summary.deansListPct || 0).toFixed(1)}%</div>
-                            <div className="text-xs text-slate-500">Dean's List Rate</div>
+                            <div className="text-xs text-slate-500">Honor Eligibility Rate</div>
                         </div>
                     </div>
                 </div>
@@ -92,7 +92,7 @@ export function PerformanceReport() {
                                 <th className="px-6 py-4">Students</th>
                                 <th className="px-6 py-4">Avg GPA</th>
                                 <th className="px-6 py-4">Pass Rate</th>
-                                <th className="px-6 py-4">Dean's List</th>
+                                <th className="px-6 py-4">Honor Eligibility</th>
                                 <th className="px-6 py-4">Fail Rate</th>
                             </tr>
                         </thead>
