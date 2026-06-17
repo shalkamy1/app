@@ -45,6 +45,19 @@ function getFileColor(mime: string) {
     return 'from-slate-50 to-gray-50 border-slate-200';
 }
 
+function parseBackendDate(dateStr: string | Date | undefined | null): Date {
+    if (!dateStr) return new Date();
+    if (dateStr instanceof Date) return dateStr;
+    const str = String(dateStr);
+    if (str.includes(' ') && !str.includes('T')) {
+        return new Date(str.replace(' ', 'T') + 'Z');
+    }
+    if (str.includes('T') && !str.endsWith('Z')) {
+        return new Date(str + 'Z');
+    }
+    return new Date(str);
+}
+
 // ─── Component ──────────────────────────────────────────
 export function TeacherCourseDetail() {
     const { id } = useParams<{ id: string }>();
@@ -647,7 +660,7 @@ export function TeacherCourseDetail() {
                                                     )}
                                                     <span className="w-1 h-1 rounded-full bg-slate-300" />
                                                     <span className="text-[10px] font-medium text-slate-400">
-                                                        {mat.created_at ? new Date(mat.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''}
+                                                        {mat.created_at ? parseBackendDate(mat.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''}
                                                     </span>
                                                 </div>
                                             </div>
@@ -716,11 +729,11 @@ export function TeacherCourseDetail() {
                                         <p className="text-slate-800 font-bold text-lg">Show this QR code to your students</p>
                                         <p className="text-sm text-slate-500 flex items-center justify-center gap-2">
                                             <CalendarDays size={14} className="text-indigo-500" />
-                                            {new Date(activeQR.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                                            {parseBackendDate(activeQR.date).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
                                         </p>
                                         <p className="text-sm text-slate-500 flex items-center justify-center gap-2">
                                             <Timer size={14} className="text-amber-500" />
-                                            Expires at {new Date(activeQR.expires_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                                            Expires at {parseBackendDate(activeQR.expires_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
                                         </p>
                                         <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-100 text-indigo-700 text-sm font-bold mt-2">
                                             <div className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />
@@ -761,11 +774,11 @@ export function TeacherCourseDetail() {
                                         </thead>
                                         <tbody className="divide-y divide-slate-100">
                                             {attendanceSessions.map(session => {
-                                                const expired = session.expires_at && new Date(session.expires_at) < new Date();
+                                                const expired = session.expires_at && parseBackendDate(session.expires_at) < new Date();
                                                 return (
                                                     <tr key={session.id} className="hover:bg-slate-50 transition-colors">
                                                         <td className="px-4 py-3 font-medium text-slate-800">
-                                                            {new Date(session.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                                                            {parseBackendDate(session.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
                                                         </td>
                                                         <td className="px-4 py-3 text-center">
                                                             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 font-bold text-xs">
@@ -773,7 +786,7 @@ export function TeacherCourseDetail() {
                                                             </span>
                                                         </td>
                                                         <td className="px-4 py-3 text-slate-500 text-xs">
-                                                            {session.expires_at ? new Date(session.expires_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
+                                                            {session.expires_at ? parseBackendDate(session.expires_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'}
                                                         </td>
                                                         <td className="px-4 py-3 text-center">
                                                             {expired ? (
