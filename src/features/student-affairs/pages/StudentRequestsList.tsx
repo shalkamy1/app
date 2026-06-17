@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Filter, Download, Plus, Eye, Edit2, Trash2, Clock, CheckCircle2, AlertCircle, XCircle, FileText, Loader2 } from 'lucide-react';
+import { Search, Filter, Plus, Eye, Edit2, Trash2, Clock, CheckCircle2, AlertCircle, XCircle, FileText, Loader2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import studentAffairsService from '@/services/studentAffairsService';
@@ -207,7 +207,6 @@ export function StudentRequestsList() {
                             className={`flex items-center gap-2 px-4 py-2.5 border text-sm font-semibold rounded-xl shadow-sm transition-all ${showFilters ? 'bg-teal-50 border-teal-200 text-teal-700 ring-1 ring-teal-100' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
                             <Filter size={16} /> Filters {(filterStatus || filterType) && <span className="w-2 h-2 rounded-full bg-teal-500 animate-pulse" />}
                         </button>
-                        <button className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-600 text-sm font-semibold rounded-xl hover:bg-slate-50 shadow-sm transition-all"><Download size={16} /> Export</button>
                     </div>
                 </div>
                 {showFilters && (

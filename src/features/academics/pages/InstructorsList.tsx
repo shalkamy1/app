@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, Filter, Download, Plus, Eye, Edit2, Trash2, Mail, Phone } from 'lucide-react';
+import { Search, Plus, Eye, Edit2, Trash2, Mail, Phone } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { DataPagination } from '@/components/ui/DataPagination';
@@ -67,10 +67,6 @@ export function InstructorsList() {
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                     <input type="text" placeholder="Search by name, department..." value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
                         className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none" />
-                </div>
-                <div className="flex items-center gap-3 w-full sm:w-auto">
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 shadow-sm w-full sm:w-auto"><Filter size={16} /> Filters</button>
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 shadow-sm w-full sm:w-auto"><Download size={16} /> Export</button>
                 </div>
             </div>
 

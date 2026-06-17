@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Search, Eye, Filter, Download, Loader2, AlertCircle, Calculator } from 'lucide-react';
+import { Search, Eye, Loader2, AlertCircle, Calculator } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import courseService from '@/services/courseService';
 import studentService from '@/services/studentService';
@@ -161,8 +161,6 @@ export function GradesManagement() {
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
                         </div>
                     </div>
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 shadow-sm whitespace-nowrap"><Filter size={16} /> Filters</button>
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 shadow-sm whitespace-nowrap"><Download size={16} /> Export</button>
                 </div>
             </div>
 

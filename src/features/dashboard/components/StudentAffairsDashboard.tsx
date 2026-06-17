@@ -12,7 +12,6 @@ import {
     Activity,
     ChevronRight,
     BarChart3,
-    FileText,
     ArrowUpRight,
     UserPlus,
     Filter,
@@ -141,9 +140,6 @@ export function StudentAffairsDashboard() {
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
                         </div>
                     </div>
-                    <button className="px-4 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors shadow-sm">
-                        <span className="flex items-center gap-2"><FileText size={16} /> Export Report</span>
-                    </button>
                     <button className="px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200">
                         <span className="flex items-center gap-2"><Filter size={16} /> Process Requests</span>
                     </button>

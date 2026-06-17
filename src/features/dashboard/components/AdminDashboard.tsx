@@ -27,8 +27,7 @@ import studentService from '@/services/studentService';
 import courseService from '@/services/courseService';
 import facultyService from '@/services/facultyService';
 import studentAffairsService from '@/services/studentAffairsService';
-import semesterService from '@/services/semesterService';
-import type { Student, Course, FacultyMember, StudentRequest, Semester } from '@/types/database';
+import type { Student, Course, FacultyMember, StudentRequest } from '@/types/database';
 
 // Colors for pie chart
 const DEPARTMENT_COLORS = ['#6366f1', '#8b5cf6', '#a78bfa', '#c4b5fd', '#ddd6fe', '#ede9fe', '#e0e7ff', '#c7d2fe'];
@@ -38,33 +37,22 @@ export function AdminDashboard() {
     const [courses, setCourses] = useState<Course[]>([]);
     const [faculty, setFaculty] = useState<FacultyMember[]>([]);
     const [requests, setRequests] = useState<StudentRequest[]>([]);
-    const [semesters, setSemesters] = useState<Semester[]>([]);
-    const [selectedSemester, setSelectedSemester] = useState<number | ''>('');
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         async function fetchData() {
             setLoading(true);
             try {
-                const [studentsData, coursesData, facultyData, requestsData, semestersData] = await Promise.all([
+                const [studentsData, coursesData, facultyData, requestsData] = await Promise.all([
                     studentService.getAll(),
                     courseService.getAll(),
                     facultyService.getAll(),
                     studentAffairsService.getRequests(),
-                    semesterService.getAll(),
                 ]);
                 setStudents(studentsData);
                 setCourses(coursesData);
                 setFaculty(facultyData);
                 setRequests(requestsData);
-                setSemesters(semestersData);
-                
-                const active = semestersData.find((s: Semester) => s.is_active);
-                if (active) {
-                    setSelectedSemester(active.id);
-                } else if (semestersData.length > 0) {
-                    setSelectedSemester(semestersData[0].id);
-                }
             } catch (err) {
                 console.error('Failed to load dashboard data:', err);
             } finally {
@@ -141,21 +129,7 @@ export function AdminDashboard() {
                     <p className="text-slate-500 text-sm mt-1">Live data from the academic platform.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                    <div className="relative">
-                        <select
-                            value={selectedSemester}
-                            onChange={(e) => setSelectedSemester(e.target.value ? Number(e.target.value) : '')}
-                            className="pl-3 pr-8 py-2 bg-white border border-slate-200 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 outline-none appearance-none shadow-sm cursor-pointer"
-                        >
-                            <option value="">All Semesters</option>
-                            {semesters.map((s) => (
-                                <option key={s.id} value={s.id}>{s.name} {s.is_active ? '(Active)' : ''}</option>
-                            ))}
-                        </select>
-                        <div className="absolute inset-y-0 right-0 flex items-center px-2 pointer-events-none text-slate-500">
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path></svg>
-                        </div>
-                    </div>
+                    
                    
                 </div>
             </div>

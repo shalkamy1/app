@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, Download, Plus, Eye, Edit2, Trash2, Mail, Briefcase, Building2, Users, GraduationCap, Award, Loader2, AlertCircle } from 'lucide-react';
+import { Search, Filter, Plus, Eye, Edit2, Trash2, Mail, Briefcase, Building2, Users, GraduationCap, Award, Loader2, AlertCircle } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import facultyService from '@/services/facultyService';
@@ -191,7 +191,6 @@ export function FacultyMembersList() {
                         <button onClick={() => setShowFilters(!showFilters)} className={`flex items-center gap-2 px-4 py-2.5 border text-sm font-semibold rounded-xl shadow-sm w-full sm:w-auto transition-all ${showFilters ? 'bg-indigo-50 border-indigo-200 text-indigo-700 ring-1 ring-indigo-100' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300'}`}>
                             <Filter size={16} /> Filters {(filterDept || filterType) && <span className="w-2 h-2 rounded-full bg-indigo-500 animate-pulse" />}
                         </button>
-                        <button className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-600 text-sm font-semibold rounded-xl hover:bg-slate-50 hover:border-slate-300 shadow-sm w-full sm:w-auto transition-all"><Download size={16} /> Export</button>
                     </div>
                 </div>
                 {showFilters && (

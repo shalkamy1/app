@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, Download, Plus, Eye, Edit2, Trash2, Calendar, Clock, Users, BookOpen, Loader2, AlertCircle, ChevronLeft, ChevronRight, LayoutGrid, List } from 'lucide-react';
+import { Search, Filter, Plus, Eye, Edit2, Trash2, Calendar, Clock, Users, BookOpen, Loader2, AlertCircle, ChevronLeft, ChevronRight, LayoutGrid, List } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import teacherCourseService from '@/services/teacherCourseService';
@@ -344,7 +344,6 @@ export function TeacherCourseAssignments() {
                             <button onClick={() => setViewMode('list')} className={`p-1.5 rounded-md transition-all ${viewMode === 'list' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`} title="List View"><List size={16} /></button>
                             <button onClick={() => setViewMode('grid')} className={`p-1.5 rounded-md transition-all ${viewMode === 'grid' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`} title="Grid Timetable View"><LayoutGrid size={16} /></button>
                         </div>
-                        <button className="flex items-center gap-2 px-4 py-2.5 bg-white border border-slate-200 text-slate-600 text-sm font-semibold rounded-xl hover:bg-slate-50 hover:border-slate-300 shadow-sm w-full sm:w-auto transition-all"><Download size={16} /> Export</button>
                     </div>
                 </div>
                 {showFilters && (

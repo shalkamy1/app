@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { 
   Search, 
   FileText, 
-  Download, 
   Filter, 
   GraduationCap, 
   Calendar, 
@@ -100,10 +99,6 @@ export function RecordsPage() {
           <Button variant="outline" className="gap-2">
             <Upload className="w-4 h-4" />
             Import
-          </Button>
-          <Button className="bg-red-500 hover:bg-red-600 text-white gap-2">
-            <Download className="w-4 h-4" />
-            Export
           </Button>
         </div>
       </div>
