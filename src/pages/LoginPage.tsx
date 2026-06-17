@@ -20,7 +20,7 @@ export function LoginPage() {
     const navigate = useNavigate();
     const { login } = useAuth();
 
-    const validationSchema = React.useMemo(() => {
+    const validationSchema = useMemo(() => {
         if (isResetPasswordMode) {
             return {
                 email: [{ type: 'required', message: 'Email is required' } as const, { type: 'email', message: 'Please enter a valid email' } as const],
