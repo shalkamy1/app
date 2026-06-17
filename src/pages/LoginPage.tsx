@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, LogIn, Lock, Mail, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -20,15 +20,30 @@ export function LoginPage() {
     const navigate = useNavigate();
     const { login } = useAuth();
 
-    const { errors, validate, clearError } = useFormValidation<{ email: string; password?: string; token?: string; password_confirmation?: string }>({
-        email: [{ type: 'required', message: 'Email is required' }, { type: 'email', message: 'Please enter a valid email' }],
-        password: [{ type: 'required', message: 'Password is required' }],
-        token: [{ type: 'required', message: 'Token is required' }],
-        password_confirmation: [
-            { type: 'required', message: 'Please confirm your password' },
-            { type: 'custom', validate: (val, formData) => val !== formData.password ? 'Passwords do not match' : null }
-        ]
-    });
+    const validationSchema = React.useMemo(() => {
+        if (isResetPasswordMode) {
+            return {
+                email: [{ type: 'required', message: 'Email is required' } as const, { type: 'email', message: 'Please enter a valid email' } as const],
+                password: [{ type: 'required', message: 'Password is required' } as const],
+                token: [{ type: 'required', message: 'Token is required' } as const],
+                password_confirmation: [
+                    { type: 'required', message: 'Please confirm your password' } as const,
+                    { type: 'custom', validate: (val: string | undefined, formData: any) => val !== formData?.password ? 'Passwords do not match' : null } as const
+                ]
+            };
+        }
+        if (isForgotPasswordMode) {
+            return {
+                email: [{ type: 'required', message: 'Email is required' } as const, { type: 'email', message: 'Please enter a valid email' } as const]
+            };
+        }
+        return {
+            email: [{ type: 'required', message: 'Email is required' } as const, { type: 'email', message: 'Please enter a valid email' } as const],
+            password: [{ type: 'required', message: 'Password is required' } as const]
+        };
+    }, [isResetPasswordMode, isForgotPasswordMode]);
+
+    const { errors, validate, clearError } = useFormValidation<{ email: string; password?: string; token?: string; password_confirmation?: string }>(validationSchema as any);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
