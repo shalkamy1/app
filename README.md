@@ -68,13 +68,7 @@ Set the API address in `.env`:
 VITE_API_URL=http://localhost:8000
 ```
 
-`vite.config.ts` is currently missing from `main`, and the app does not build without it. Restore it from the history:
-
-```bash
-git checkout f80740e~1 -- vite.config.ts
-```
-
-Then start the app:
+Then start the app on http://localhost:5174:
 
 ```bash
 npm run dev
